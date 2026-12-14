@@ -240,6 +240,45 @@ test('picture size rule is read from the site text, but not from file sizes or c
   assert.strictEqual(P(''), null);
 });
 
+test('file size limits: minimum, maximum and ranges in the wording sites use', () => {
+  const { parseSizeText: P } = require('../extension/content/fileAssist.js');
+  const K = 1024;
+  const cases = [
+    ['Max 50 KB', { max: 50 * K }],
+    ['Upload photo (max 50 KB). Format: JPG', { max: 50 * K }],
+    ['File size should be less than 100kb', { max: 100 * K }],
+    ['Size should not be more than 50 KB', { max: 50 * K }],
+    ['File must not exceed 2 MB', { max: 2048 * K }],
+    ['Size should not be less than 20 KB', { min: 20 * K }],
+    ['At least 10 KB', { min: 10 * K }],
+    ['Minimum 20 KB, maximum 50 KB', { min: 20 * K, max: 50 * K }],
+    ['Min. 20KB and Max. 50KB', { min: 20 * K, max: 50 * K }],
+    ['20 KB minimum, 50 KB maximum', { min: 20 * K, max: 50 * K }],
+    ['Maximum 50 KB, minimum 20 KB', { min: 20 * K, max: 50 * K }],
+    ['Size 20 KB to 50 KB', { min: 20 * K, max: 50 * K }],
+    ['20KB - 50KB', { min: 20 * K, max: 50 * K }],
+    ['Photo size 20-50 KB', { min: 20 * K, max: 50 * K }],
+    ['between 10 and 200 KB', { min: 10 * K, max: 200 * K }],
+    // "to" inside "Photo" is not a range, and a second field's limit is not a minimum
+    ['Photo max 100 KB. Signature max 20 KB', { max: 100 * K }],
+    // the size of the chosen file, then the real limit
+    ['Your file is 2 MB. Maximum allowed is 50 KB', { max: 50 * K }],
+    ['No size named here', {}],
+  ];
+  for (const [text, want] of cases) assert.deepStrictEqual(P(text), want, text);
+});
+
+test('sanitizer: apostrophes are not quotes, and curly or straight quoted values are removed', () => {
+  const plain = "You can't use this, it isn't allowed";
+  assert.strictEqual(sanitizeText(plain).clean, plain);
+  assert.strictEqual(sanitizeText('You can’t use this, it isn’t allowed').clean, 'You can’t use this, it isn’t allowed');
+  for (const t of ["'Rahul' is not valid", '"Rahul" is not valid', '‘Rahul’ is not valid', '“Rahul” is not valid', "Name 'O'Brien' is not valid"]) {
+    const s = sanitizeText(t);
+    assert.ok(!/Rahul|Brien/.test(s.clean), `${t} -> ${s.clean}`);
+    assert.ok(s.clean.endsWith('is not valid'), s.clean);
+  }
+});
+
 test('unknown field asks for AI only when nothing local matches', () => {
   assert.strictEqual(explain({ label: 'Widget code', type: 'text', errorText: 'Invalid' }).needsAI, true);
   assert.strictEqual(explain({ label: 'Widget code', type: 'text', pattern: '[0-9]{3}' }).needsAI, false);

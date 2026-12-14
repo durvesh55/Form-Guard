@@ -7,9 +7,8 @@ A privacy-preserving Chrome (Manifest V3) extension that detects form errors on 
 ## Quick start
 
 ```
-npm test          # 7 unit tests (node --test, no dependencies)
-npm run test-page # serves test/test-f
-orm.html on localhost
+npm test          # 23 unit tests (node --test, no dependencies)
+npm run test-page # serves test/test-form.html on localhost
 npm run icons     # regenerate extension/icons
 npm run server    # optional fallback explainer on http://localhost:3000
 ```
@@ -72,7 +71,7 @@ No `tabs`, no `webRequest`, no `history`, no remote code. Nothing is granted at 
 
 | Command | What it checks |
 |---|---|
-| `npm test` | 21 fast unit tests: rules, wording in English and Hindi, live counter, size parsing, audit-log pruning |
+| `npm test` | 23 fast unit tests: rules, wording in English and Hindi, live counter, size parsing, audit-log pruning |
 | `npm run e2e` | 14 **real-browser** tests: Chromium loads the extension and drives `test/test-form.html` sections A–H (tooltips, Hindi, iframe, Shadow DOM, live counter, file fixes, popup, privacy report, zero network requests). First run downloads Chromium (`cd e2e && npm run setup`) |
 | `npm run e2e:sweep` | Visits real Indian portals listed in `e2e/sites.json` and writes a compatibility table to `docs/COMPATIBILITY.md` |
 

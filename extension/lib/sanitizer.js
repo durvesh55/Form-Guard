@@ -23,7 +23,8 @@
     { name: 'ifsc',      re: /\b[A-Z]{4}0[A-Z0-9]{6}\b/gi },
     { name: 'long-number', re: /\d{5,}/g },                       // any 5+ digit run
     // Sites often echo the typed value in quotes: 'abc@x' is not valid
-    { name: 'quoted-text', re: /(["'‘“])(?:(?!\1).){1,80}\1/g },
+    // An apostrophe inside a word (can't, O'Brien) neither opens nor closes a quote.
+    { name: 'quoted-text', re: /"[^"]{1,80}"|“[^”]{1,80}”|(?<![\p{L}\p{N}])(?:'(?:[^']|(?<=\p{L})'(?=\p{L})){1,80}?'|‘(?:[^’]|(?<=\p{L})’(?=\p{L})){1,80}?’)(?![\p{L}\p{N}])/gu },
   ];
 
   /**
