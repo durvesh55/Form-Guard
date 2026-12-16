@@ -34,23 +34,60 @@
     return Math.round(+m[1] * (UNIT[m[2].toLowerCase()] || 1));
   }
 
+  // Words BEFORE a size that say which limit it is. The "not ... than" forms come first, so that
+  // "not more than" is read as a maximum and "not less than" as a minimum.
+  const LIMIT_RE = new RegExp([
+    '\\b(?:(?<notMin>not\\s+(?:be\\s+)?(?:less|smaller|lower)\\s+than)',
+    '(?<notMax>not\\s+(?:be\\s+)?(?:more|greater|larger|bigger)\\s+than)',
+    '(?<min>min(?:imum)?|at\\s*least|(?:more|greater|larger|bigger)\\s+than|above)',
+    '(?<max>max(?:imum)?|at\\s*most|up\\s*to|(?:less|smaller|lower)\\s+than|below|under|within|exceed(?:s|ing)?|limit))\\b',
+  ].join('|'), 'gi');
+  const JOIN_RE = /^\s*(?:to|-|–|—)\s*$/i;                     // "20 KB to 50 KB"
+  const BARE_START_RE = /(\d+(?:\.\d+)?)\s*(?:to|-|–|—)\s*$/i;  // "20-50 KB"
+  const BETWEEN_RE = /between\s+(\d+(?:\.\d+)?)\s+and\s*$/i;    // "between 10 and 200 KB"
+
   /** Extract {min, max} byte limits from free text. */
   function parseSizeText(text) {
-    const sizes = [];
-    let m;
-    SIZE_RE.lastIndex = 0;
-    while ((m = SIZE_RE.exec(text))) {
-      const unit = m[2].toLowerCase();
-      sizes.push({ bytes: Math.round(+m[1] * UNIT[unit]), index: m.index });
-    }
+    text = String(text || '');
+    const sizes = [...text.matchAll(SIZE_RE)].map((m) => {
+      const unit = UNIT[m[2].toLowerCase()];
+      return { bytes: Math.round(+m[1] * unit), unit, index: m.index, end: m.index + m[0].length };
+    });
     if (!sizes.length) return {};
-    if (sizes.length >= 2 && /(between|to|-|–|from)/i.test(text)) {
-      const [a, b] = [sizes[0].bytes, sizes[1].bytes].sort((x, y) => x - y);
-      return { min: a, max: b };
+    const range = (a, b) => ({ min: Math.min(a, b), max: Math.max(a, b) });
+
+    // 1. A range written as one phrase
+    for (let i = 0; i < sizes.length; i++) {
+      const s = sizes[i], next = sizes[i + 1];
+      const before = text.slice(0, s.index);
+      const bare = BETWEEN_RE.exec(before) || BARE_START_RE.exec(before);
+      if (bare) return range(Math.round(+bare[1] * s.unit), s.bytes);
+      if (!next) continue;
+      const gap = text.slice(s.end, next.index);
+      if (JOIN_RE.test(gap) || (/^\s*and\s*$/i.test(gap) && /between\s*$/i.test(before))) return range(s.bytes, next.bytes);
     }
-    const before = text.slice(Math.max(0, sizes[0].index - 25), sizes[0].index).toLowerCase();
-    if (/(min|at least|more than|greater than)/.test(before)) return { min: sizes[0].bytes };
-    return { max: sizes[0].bytes };
+
+    // 2. Each size on its own: the word before it ("maximum 50 KB"), else right after it ("50 KB max")
+    let min = null, max = null, unmarked = null, from = 0;
+    sizes.forEach((s, i) => {
+      const words = [...text.slice(Math.max(from, s.index - 30), s.index).matchAll(LIMIT_RE)].pop();
+      let kind = words && (words.groups.notMin || words.groups.min ? 'min' : 'max');
+      from = s.end;
+      if (!kind) {
+        const next = sizes[i + 1];
+        const after = /^\s*\(?\s*(min|max)(?:imum)?\b\.?/i.exec(text.slice(s.end, next ? next.index : undefined));
+        if (after) { kind = after[1].toLowerCase(); from += after[0].length; } // that word is now used up
+      }
+      if (kind === 'min') min = min || s.bytes;
+      else if (kind === 'max') max = max || s.bytes;
+      else unmarked = unmarked || s.bytes;
+    });
+    if (!max && unmarked && unmarked !== min) max = unmarked;   // a bare size is normally the upper limit
+    if (min && max && min > max) min = null;                    // the two belong to different things
+    const out = {};
+    if (min) out.min = min;
+    if (max) out.max = max;
+    return out;
   }
 
   /**
@@ -64,7 +101,7 @@
     let w, h, index;
     if (m) { w = +m[1]; h = +m[2]; index = m.index; }
     else {
-      if (!/\b(px|pixels?|dimensions?|resolution)\b/i.test(text)) return null;
+      if (!/\b(px|pixels?|dimensions?|resolution)\b|पिक्से?ल/i.test(text)) return null;
       m = /(\d{2,4})\s*(?:x|×|\*|by)\s*(\d{2,4})\s*(?:px|pixels?)?/i.exec(text);
       if (!m) return null;
       w = +m[1]; h = +m[2]; index = m.index;

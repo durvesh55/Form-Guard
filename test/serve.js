@@ -16,7 +16,7 @@ const MAX_TRIES = 10;
 
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  const file = path.normalize(path.join(ROOT, urlPath === '/' ? 'test-form.html' : urlPath));
+  const file = path.normalize(path.join(ROOT, urlPath === '/' ? 'demo.html' : urlPath));
   if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
@@ -40,7 +40,8 @@ function listen(port, triesLeft) {
 
 server.on('listening', () => {
   server.removeAllListeners('error');
-  console.log(`Test page: http://localhost:${server.address().port}/test-form.html`);
+  const base = `http://localhost:${server.address().port}`;
+  console.log(`Demo site:       ${base}/demo.html\nDeveloper tests: ${base}/test-form.html`);
 });
 
 listen(START_PORT, MAX_TRIES);

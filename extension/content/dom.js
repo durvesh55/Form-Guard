@@ -167,7 +167,7 @@
   }
 
   // Words that make a red message an *error* rather than a promo/heading.
-  const ERROR_WORDS_RE = /\b(incorrect|invalid|wrong|failed|failure|error|not valid|not match|mismatch|try again|attempts?|expired|denied|unable|cannot|can't|locked|required|mandatory)\b/i;
+  const ERROR_WORDS_RE = /\b(incorrect|invalid|wrong|failed|failure|error|not valid|not match|mismatch|try again|attempts?|expired|denied|unable|cannot|can't|locked|required|mandatory)\b|गलत|अमान्य|विफल|असफल|त्रुटि|प्रयास|आवश्यक/i;
 
   /**
    * Form-level error banner: a message ABOVE or around the fields that belongs to no single field
@@ -178,7 +178,17 @@
   // For a page that has JUST loaded with an error banner (server-rendered forms reload after submit),
   // nothing is "touched" yet. Then we are stricter: the banner must carry an error class / role, and the
   // wording must be a real failure — a permanent red note "fields marked * are mandatory" is not an error.
-  const STRICT_ERROR_WORDS_RE = /\b(incorrect|invalid|wrong|failed|failure|error|not valid|not match|mismatch|try again|attempts?|expired|denied|unable|cannot|can't|locked)\b/i;
+  const STRICT_ERROR_WORDS_RE = /\b(incorrect|invalid|wrong|failed|failure|error|not valid|not match|mismatch|try again|attempts?|expired|denied|unable|cannot|can't|locked)\b|गलत|अमान्य|विफल|असफल|त्रुटि|प्रयास/i;
+
+  /** The one field a message sits next to (its smallest container that holds exactly one field), or null. */
+  function ownerField(n, stop) {
+    for (let p = n.parentElement; p && p !== stop; p = p.parentElement) {
+      const f = p.querySelectorAll(FIELD_SELECTOR);
+      if (f.length === 1) return f[0];
+      if (f.length > 1) return null;
+    }
+    return null;
+  }
 
   function findFormError(field, opts = {}) {
     const untouched = !!opts.untouched;
@@ -192,6 +202,8 @@
       for (const n of c.querySelectorAll(ERROR_SELECTOR + ',div,p,span,li,h4,h5,h6')) {
         if (++seen > 200) break;
         if (n.childElementCount > 2 || n.contains(field) || n.querySelector(FIELD_SELECTOR)) continue;
+        const owner = ownerField(n, c);
+        if (owner && owner !== field) continue;               // "Required" under another box
         const t = clean(n.textContent);
         if (t.length < 15 || t.length > 300 || !(untouched ? STRICT_ERROR_WORDS_RE : ERROR_WORDS_RE).test(t)) continue;
         if (!isVisible(n)) continue;
@@ -217,5 +229,23 @@
     return clean(parts.join(' ')).slice(0, 600);
   }
 
-  FG.Dom = { FIELD_SELECTOR, queryAllDeep, rootOf, isVisible, isReddish, hasRedBorder, getLabelText, findErrorText, findFormError, getHintText };
+  /** All the options of one question: the checkboxes / radios that belong with this one. */
+  function groupOf(el) {
+    const same = (n) => [...n.querySelectorAll('input[type="' + el.type + '"]')];
+    const box = el.closest('fieldset,[role="group"],[role="radiogroup"]');
+    if (box && same(box).length > 1) return same(box);
+    if (el.name) {
+      const named = same(el.form || rootOf(el)).filter((n) => n.name === el.name);
+      if (named.length > 1) return named;
+    }
+    // no fieldset, different names: the closest wrapper with several of them and no other kind of field
+    for (let c = el.parentElement, depth = 0; c && depth < 5; depth++, c = c.parentElement) {
+      const all = [...c.querySelectorAll(FIELD_SELECTOR)];
+      if (all.some((f) => f.type !== el.type)) break;
+      if (all.length > 1) return all;
+    }
+    return [el];
+  }
+
+  FG.Dom = { groupOf, FIELD_SELECTOR, queryAllDeep, rootOf, isVisible, isReddish, hasRedBorder, getLabelText, findErrorText, findFormError, getHintText };
 })(globalThis);

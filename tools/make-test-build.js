@@ -33,7 +33,8 @@ fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 
 const tipPath = path.join(DST, 'content', 'tooltip.js');
 const tip = fs.readFileSync(tipPath, 'utf8');
-if (!tip.includes("mode: 'closed'")) throw new Error("tooltip.js no longer uses mode: 'closed' — update make-test-build.js");
-fs.writeFileSync(tipPath, tip.replace("mode: 'closed'", "mode: 'open'"));
+const CLOSED = /mode:\s*["']closed["']/;
+if (!CLOSED.test(tip)) throw new Error("tooltip.js no longer uses mode: 'closed' — update make-test-build.js");
+fs.writeFileSync(tipPath, tip.replace(CLOSED, 'mode:"open"'));
 
 console.log(`Test build ready: ${DST}\n  content scripts (${files.length}): ${files.join(', ')}`);

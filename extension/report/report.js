@@ -15,7 +15,7 @@ function table(rows) {
 
 (async function main() {
   $('print').addEventListener('click', () => window.print());
-  const { auditLog = [], unknownFields = [], aiEnabled = false } = await chrome.storage.local.get(['auditLog', 'unknownFields', 'aiEnabled']);
+  const { auditLog = [], unknownFields = [], aiEnabled = false, aiChat = false } = await chrome.storage.local.get(['auditLog', 'unknownFields', 'aiEnabled', 'aiChat']);
 
   // 1. network
   const sent = auditLog.filter((e) => e.kind === 'sent');
@@ -23,9 +23,9 @@ function table(rows) {
   const blocked = auditLog.filter((e) => e.kind === 'blocked').length;
   const net = $('netBody');
   net.append(el('div', 'big ' + (sent.length ? 'bad' : 'good'), `${sent.length} request${sent.length === 1 ? '' : 's'} · ${bytes} bytes`));
-  net.append(el('p', null, aiEnabled
-    ? 'AI help is currently ON, so field names and error text (never what you type) can be sent to the server you configured.'
-    : 'AI help is OFF (the default): FormGuard makes no network calls at all.'));
+  if (aiEnabled) net.append(el('p', null, 'AI help is currently ON, so field names and error text (never what you type in a form) can be sent to the server you configured.'));
+  if (aiChat) net.append(el('p', null, 'The AI chatbot is currently ON, so the questions you type in the chatbot and the names of boxes with problems are sent through the server you configured to an AI service.'));
+  if (!aiEnabled && !aiChat) net.append(el('p', null, 'AI help and the AI chatbot are OFF (the default): FormGuard makes no network calls at all.'));
   net.append(table([
     ['Requests sent', String(sent.length)],
     ['Bytes sent', String(bytes)],
