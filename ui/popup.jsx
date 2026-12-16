@@ -7,12 +7,12 @@ const TEXT = {
   en: { errors: 'Errors', chat: 'Chatbot', none: 'No problems found on this page.', show: 'Show this box', example: 'Example', send: 'Send',
     ask: 'Ask about a box', note: 'Answered on this device. Nothing is saved or sent.',
     aiNote: 'Questions go to an AI service. Do not write personal details. AI can make mistakes.', wait: 'Thinking…',
-    fail: { setup: 'The AI server has no working key.', busy: 'The AI is busy.', offline: 'The AI server is not running.', refused: 'The AI could not answer that.', error: 'The AI did not answer.' },
+    fail: { setup: 'The AI server has no working key.', busy: 'The AI is busy.', offline: 'The AI server is not running. Start it with "npm run server", or turn off AI chatbot in settings.', refused: 'The AI could not answer that.', error: 'The AI did not answer.' },
     instead: 'Here is FormGuard\'s own answer:' },
   hi: { errors: 'गलतियाँ', chat: 'चैटबॉट', none: 'इस पेज पर कोई गलती नहीं मिली।', show: 'यह खाना दिखाइए', example: 'उदाहरण', send: 'भेजें',
     ask: 'किसी खाने के बारे में पूछिए', note: 'जवाब इसी डिवाइस पर बनते हैं। कुछ भी सेव या भेजा नहीं जाता।',
     aiNote: 'AI चैटबॉट चालू है: आपके सवाल AI सेवा को भेजे जाते हैं। निजी जानकारी मत लिखिए। AI से गलती हो सकती है।', wait: 'सोच रहा हूँ…',
-    fail: { setup: 'AI सर्वर में सही key नहीं है।', busy: 'AI अभी व्यस्त है।', offline: 'AI सर्वर चालू नहीं है।', refused: 'AI इसका जवाब नहीं दे सका।', error: 'AI ने जवाब नहीं दिया।' },
+    fail: { setup: 'AI सर्वर में सही key नहीं है।', busy: 'AI अभी व्यस्त है।', offline: 'AI सर्वर चालू नहीं है। उसे "npm run server" से चालू कीजिए, या सेटिंग में AI चैटबॉट बंद कीजिए।', refused: 'AI इसका जवाब नहीं दे सका।', error: 'AI ने जवाब नहीं दिया।' },
     instead: 'FormGuard का अपना जवाब:' },
 };
 

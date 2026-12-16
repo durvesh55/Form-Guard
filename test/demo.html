@@ -3,86 +3,148 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demo Scholarship Portal · FormGuard demo</title>
+<title>Nayi Disha Scholarship (practice site)</title>
 <style>
-  :root { --navy: #1d3557; --blue: #2563eb; --red: #d1242f; --green: #1a7f37; --line: #cfd6df; --muted: #5b6573; --bg: #eef2f6; }
+  /* The site is green on purpose: FormGuard's red symbols and blue cards are then easy to tell apart from it. */
+  :root { --ink: #16302b; --green: #0b5d4e; --deep: #083f36; --tint: #e7f2ee; --gold: #e0a526; --red: #c22a35; --line: #cbd8d3; --muted: #586b66; --bg: #f3f6f4; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: #1f2328; font: 15px/1.5 system-ui, "Segoe UI", "Nirmala UI", sans-serif; }
-  header { background: var(--navy); color: #fff; }
-  .bar { max-width: 720px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
-  .logo { width: 42px; height: 42px; border-radius: 50%; background: #fff; color: var(--navy); display: grid; place-items: center; font-size: 22px; flex: none; }
-  .bar h1 { font-size: 19px; margin: 0; line-height: 1.25; }
-  .bar small { opacity: .85; font-size: 13px; }
-  .lang { margin-left: auto; display: flex; border: 1px solid rgba(255,255,255,.55); border-radius: 6px; overflow: hidden; flex: none; }
-  .lang button { background: none; border: 0; color: #fff; padding: 6px 12px; font: inherit; cursor: pointer; }
-  .lang button[aria-pressed="true"] { background: #fff; color: var(--navy); font-weight: 600; }
-  .strip { background: #fff4d6; color: #6b4e00; text-align: center; font-size: 13px; padding: 6px 12px; }
-  main { max-width: 720px; margin: 20px auto 140px; padding: 0 20px; }
-  .steps { display: flex; gap: 8px; margin-bottom: 16px; }
-  .steps button { flex: 1; padding: 10px 8px; border: 1px solid var(--line); background: #fff; border-radius: 8px; font: inherit; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
-  .steps button[aria-current="step"] { border-color: var(--blue); color: var(--blue); box-shadow: inset 0 -3px 0 var(--blue); }
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px 28px 28px; }
-  .card h2 { margin: 0 0 2px; font-size: 20px; }
-  .card > p, form > p { margin: 0 0 22px; color: var(--muted); }
-  .field { margin-bottom: 46px; }            /* room for FormGuard's note under each box */
-  .labelrow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  label { font-weight: 600; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 16px/1.45 "Segoe UI", "Nirmala UI", system-ui, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid rgba(224,165,38,.75); outline-offset: 2px; }
+
+  .strip { background: var(--deep); color: #d5e8e2; text-align: center; font-size: 13px; padding: 5px 12px; }
+  .bar { background: #fff; border-bottom: 3px solid var(--gold); }
+  .bar > div { max-width: 1240px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 14px; }
+  .logo { width: 46px; height: 46px; flex: none; }
+  .bar h1 { font-size: 21px; margin: 0; line-height: 1.2; color: var(--green); }
+  .bar small { color: var(--muted); font-size: 14px; }
+  .lang { margin-left: auto; display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
+  .lang button { background: #fff; border: 0; padding: 7px 14px; font-size: 15px; }
+  .lang button[aria-pressed="true"] { background: var(--green); color: #fff; }
+
+  .shell { max-width: 1240px; margin: 0 auto; padding: 18px 24px 24px; display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .steps { display: grid; gap: 4px; }
+  .steps button { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; padding: 10px 12px; border: 0; border-radius: 10px; background: none; text-align: left; color: var(--muted); }
+  .steps button:hover { background: #e9efec; }
+  .steps i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: #fff; display: grid; place-items: center; font-style: normal; font-weight: 600; }
+  .steps button[aria-current="step"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(8,63,54,.14); }
+  .steps button[aria-current="step"] i { border-color: var(--green); background: var(--green); color: #fff; }
+  .steps .done i { border-color: var(--green); background: var(--tint); color: var(--green); font-size: 0; }
+  .steps .done i::before { content: "✓"; font-size: 17px; }
+  .award { margin-top: 16px; padding: 14px 16px; border-left: 3px solid var(--gold); color: var(--muted); font-size: 14px; }
+  .award b { display: block; color: var(--green); font-size: 24px; line-height: 1.2; }
+
+  .card { background: #fff; border-radius: 14px; padding: 20px 30px 22px; box-shadow: 0 1px 3px rgba(8,63,54,.14); min-height: 440px; }
+  .card h2 { margin: 0; font-size: 23px; color: var(--green); }
+  form > p { margin: 2px 0 16px; color: var(--muted); }
+  /* Label on the left, box in the middle, and free space on the right where FormGuard's card opens. */
+  .field { display: grid; grid-template-columns: 210px minmax(0, 390px); column-gap: 20px; min-height: 68px; }
+  .labelrow { padding-top: 1px; }
+  .labelrow label, .labelrow .name { font-weight: 600; }
   .req { color: var(--red); }
   .hint { font-size: 13px; color: var(--muted); }
-  .error-msg { color: var(--red); font-size: 13px; font-weight: 600; text-align: right; }
-  input[type=text], input[type=password] { width: 100%; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-  input.is-error { border: 2px solid #e5534b; }
+  .error-msg { display: block; min-height: 19px; color: var(--red); font-size: 13px; line-height: 19px; }
+  input[type=text], input[type=password] { display: block; width: 100%; height: 44px; padding: 0 13px; border: 1px solid #a9bbb4; border-radius: 8px; background: #fff; }
+  input.is-error { border: 2px solid #d9424d; }
   input[type=file] { display: none; }
-  .upload { display: inline-flex; gap: 8px; margin-top: 6px; padding: 10px 16px; border: 1px dashed #8a99ad; border-radius: 8px; background: #f7f9fc; font-weight: 600; cursor: pointer; }
-  .primary { background: var(--blue); color: #fff; border: 0; border-radius: 8px; padding: 11px 22px; font: inherit; font-weight: 600; cursor: pointer; }
-  .ok { color: var(--green); font-weight: 600; margin-top: 12px; }
-  .alert-error { background: #fde7ea; color: #9b0d1e; border: 1px solid #f4b6bf; padding: 12px 14px; border-radius: 8px; margin-bottom: 22px; font-weight: 600; }
-  #presenter { position: fixed; right: 16px; bottom: 16px; z-index: 10; width: 250px; background: #1f2328; color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
-  #presenter summary { cursor: pointer; font-weight: 600; }
-  #presenter summary span { font-weight: 400; opacity: .7; }
-  #presenter button { display: block; width: 100%; margin-top: 6px; padding: 7px 10px; text-align: left; border: 1px solid #444c56; background: #2d333b; color: #fff; border-radius: 6px; font: inherit; cursor: pointer; }
-  #presenter button:hover { background: #373e47; }
+  .file { min-height: 158px; }
+  .pick { display: flex; gap: 18px; align-items: flex-start; }
+  .thumb { width: 104px; height: 120px; flex: none; border: 1px dashed #a9bbb4; border-radius: 8px; background: #f3f6f4 center / contain no-repeat; display: grid; place-items: center; color: #9db0a9; }
+  .thumb svg { width: 40px; height: 40px; }
+  .thumb.has { border-style: solid; background-color: #fff; }
+  .thumb.has svg { display: none; }
+  #signThumb { height: 64px; }
+  /* Shown by CSS, so this size is never mistaken for the site's size limit. */
+  .about { font-size: 14px; min-height: 22px; margin-top: 6px; font-weight: 600; }
+  .about::before { content: attr(data-info); }
+  .upload { display: inline-block; padding: 9px 18px; border: 1px solid var(--green); border-radius: 8px; color: var(--green); font-weight: 600; cursor: pointer; }
+  .upload:hover { background: var(--tint); }
+  .primary { background: var(--green); color: #fff; border: 0; border-radius: 8px; padding: 11px 26px; font-weight: 600; }
+  .primary:hover { background: var(--deep); }
+  .alert-error { background: #fdecee; color: #8f1520; border-left: 4px solid var(--red); padding: 12px 16px; border-radius: 6px; margin-bottom: 18px; max-width: 620px; font-weight: 600; }
+
+  #step4 { text-align: center; padding-top: 56px; }
+  .tick { width: 84px; height: 84px; margin: 0 auto 18px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; }
+  .tick svg { width: 44px; height: 44px; }
+  #step4 h2 { font-size: 30px; }
+  #step4 p { margin: 6px 0 22px; color: var(--muted); font-size: 18px; }
+  .refno { display: inline-block; padding: 14px 30px; border-radius: 10px; background: var(--tint); }
+  .refno b { display: block; font-size: 24px; color: var(--green); }
+
+  /* Under the steps on the left, so it never covers the form or FormGuard's card. */
+  #presenter { position: fixed; left: max(24px, calc(50% - 596px)); bottom: 14px; z-index: 10; width: 232px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; background: #1d2422; color: #fff; border-radius: 12px; font-size: 14px; }
+  #presenter span { grid-column: 1 / -1; padding-left: 2px; color: #a9b8b3; font-size: 13px; }
+  #presenter button { padding: 7px 4px; border: 0; border-radius: 8px; background: #36413e; color: #fff; }
+  #presenter button:hover { background: #4a5754; }
+  #presenter #fixAll { background: #0f7a66; }
+
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; padding: 14px 14px 200px; }
+    .steps { grid-template-columns: repeat(3, 1fr); }
+    .steps button { grid-template-columns: 1fr; gap: 4px; justify-items: center; text-align: center; font-size: 14px; }
+    .award { display: none; }
+    .card { padding: 18px; }
+    .field { grid-template-columns: 1fr; row-gap: 4px; margin-bottom: 6px; }
+    .bar small { display: none; }
+    .bar h1 { font-size: 18px; }
+    #presenter { left: 10px; right: 10px; bottom: 10px; width: auto; grid-template-columns: repeat(3, 1fr); }
+  }
 </style>
 </head>
 <body>
-<header>
-  <div class="bar">
-    <div class="logo" aria-hidden="true">🎓</div>
-    <div><h1 data-t="title"></h1><small data-t="sub"></small></div>
-    <div class="lang" role="group" aria-label="Language">
-      <button type="button" data-lang="en" aria-pressed="true">English</button>
-      <button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button>
-    </div>
+<div class="strip" data-t="strip"></div>
+<header class="bar"><div>
+  <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#0b5d4e"/><path d="M10 30a14 14 0 0 1 28 0z" fill="#e0a526"/><path d="M24 7v6M11.5 12.500l3.800 4.600M36.500 12.500l-3.800 4.600" stroke="#e0a526" stroke-width="2.600" stroke-linecap="round"/><path d="M9 30c6-1 11 0 15 3.500 4-3.500 9-4.500 15-3.500v7c-6-1-11 0-15 3.500-4-3.500-9-4.500-15-3.500z" fill="#fff"/></svg>
+  <div><h1 data-t="title"></h1><small data-t="sub"></small></div>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en" aria-pressed="true">English</button>
+    <button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button>
   </div>
-  <div class="strip" data-t="strip"></div>
-</header>
+</div></header>
+
+<div class="shell">
+  <div>
+    <nav class="steps">
+      <button type="button" data-step="1" aria-current="step"><i>1</i><span data-t="s1"></span></button>
+      <button type="button" data-step="2"><i>2</i><span data-t="s2"></span></button>
+      <button type="button" data-step="3"><i>3</i><span data-t="s3"></span></button>
+    </nav>
+    <div class="award"><b>₹50,000</b><span data-t="award"></span></div>
+  </div>
 
 <main>
-  <nav class="steps">
-    <button type="button" data-step="1" aria-current="step" data-t="s1"></button>
-    <button type="button" data-step="2" data-t="s2"></button>
-    <button type="button" data-step="3" data-t="s3"></button>
-  </nav>
-
   <!-- Step 1: typed details. Like many portals, the only message is "Invalid input". -->
   <section class="card" id="step1">
     <form id="details" novalidate>
       <h2 data-t="h1"></h2>
       <p data-t="p1"></p>
-      <div class="field"><div class="labelrow"><label for="name"><span data-t="name"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
-        <div class="hint" data-t="hName"></div><input type="text" id="name" name="txtName" autocomplete="off"></div>
-      <div class="field"><div class="labelrow"><label for="mobile"><span data-t="mobile"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
-        <div class="hint" data-t="hMobile"></div><input type="text" id="mobile" name="txtMobile" autocomplete="off"></div>
-      <div class="field"><div class="labelrow"><label for="email"><span data-t="email"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
-        <div class="hint" data-t="hEmail"></div><input type="text" id="email" name="txtEmail" autocomplete="off"></div>
-      <div class="field"><div class="labelrow"><label for="aadhaar"><span data-t="aadhaar"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
-        <div class="hint" data-t="hAadhaar"></div><input type="text" id="aadhaar" name="txtUid" autocomplete="off"></div>
-      <div class="field"><div class="labelrow"><label for="pin"><span data-t="pin"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
-        <div class="hint" data-t="hPin"></div><input type="text" id="pin" name="txtPin" autocomplete="off"></div>
-      <div class="field"><div class="labelrow"><label for="ifsc"><span data-t="ifsc"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
-        <div class="hint" data-t="hIfsc"></div><input type="text" id="ifsc" name="txtIfsc" autocomplete="off"></div>
+      <div class="field">
+        <div class="labelrow"><label for="name"><span data-t="name"></span> <span class="req">*</span></label><div class="hint" data-t="hName"></div></div>
+        <div><input type="text" id="name" name="txtName" autocomplete="off"><span class="error-msg"></span></div>
+      </div>
+      <div class="field">
+        <div class="labelrow"><label for="mobile"><span data-t="mobile"></span> <span class="req">*</span></label><div class="hint" data-t="hMobile"></div></div>
+        <div><input type="text" id="mobile" name="txtMobile" autocomplete="off"><span class="error-msg"></span></div>
+      </div>
+      <div class="field">
+        <div class="labelrow"><label for="email"><span data-t="email"></span> <span class="req">*</span></label><div class="hint" data-t="hEmail"></div></div>
+        <div><input type="text" id="email" name="txtEmail" autocomplete="off"><span class="error-msg"></span></div>
+      </div>
+      <div class="field">
+        <div class="labelrow"><label for="aadhaar"><span data-t="aadhaar"></span> <span class="req">*</span></label><div class="hint" data-t="hAadhaar"></div></div>
+        <div><input type="text" id="aadhaar" name="txtUid" autocomplete="off"><span class="error-msg"></span></div>
+      </div>
+      <div class="field">
+        <div class="labelrow"><label for="pin"><span data-t="pin"></span> <span class="req">*</span></label><div class="hint" data-t="hPin"></div></div>
+        <div><input type="text" id="pin" name="txtPin" autocomplete="off"><span class="error-msg"></span></div>
+      </div>
+      <div class="field">
+        <div class="labelrow"><label for="ifsc"><span data-t="ifsc"></span> <span class="req">*</span></label><div class="hint" data-t="hIfsc"></div></div>
+        <div><input type="text" id="ifsc" name="txtIfsc" autocomplete="off"><span class="error-msg"></span></div>
+      </div>
       <button type="submit" class="primary" id="save" data-t="save"></button>
-      <div class="ok" id="savedMsg" hidden data-t="saved"></div>
     </form>
   </section>
 
@@ -91,14 +153,21 @@
     <form id="docs" novalidate>
       <h2 data-t="h2"></h2>
       <p data-t="p2"></p>
-      <div class="field"><div class="labelrow"><span style="font-weight:600"><span data-t="photo"></span> <span class="req">*</span></span><span class="error-msg" id="photoErr"></span></div>
-        <div class="hint" data-t="hPhoto"></div>
-        <label for="photo" class="upload" data-t="pick"></label><input type="file" id="photo" name="photo" accept=".jpg,.jpeg"></div>
-      <div class="field"><div class="labelrow"><span style="font-weight:600"><span data-t="sign"></span> <span class="req">*</span></span><span class="error-msg" id="signErr"></span></div>
-        <div class="hint" data-t="hSign"></div>
-        <label for="sign" class="upload" data-t="pick"></label><input type="file" id="sign" name="signature" accept="image/jpeg,image/png"></div>
+      <div class="field file">
+        <div class="labelrow"><span class="name"><span data-t="photo"></span> <span class="req">*</span></span><div class="hint" data-t="hPhoto"></div></div>
+        <div class="pick">
+          <div class="thumb" id="photoThumb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/></svg></div>
+          <div><label for="photo" class="upload" data-t="pick"></label><input type="file" id="photo" name="photo" accept=".jpg,.jpeg"><div class="about" id="photoAbout"></div><span class="error-msg" id="photoErr"></span></div>
+        </div>
+      </div>
+      <div class="field file">
+        <div class="labelrow"><span class="name"><span data-t="sign"></span> <span class="req">*</span></span><div class="hint" data-t="hSign"></div></div>
+        <div class="pick">
+          <div class="thumb" id="signThumb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4 0 5-11 8-11s-2 11 1 11 3-5 5-5 0 5 4 5"/></svg></div>
+          <div><label for="sign" class="upload" data-t="pick"></label><input type="file" id="sign" name="signature" accept="image/jpeg,image/png"><div class="about" id="signAbout"></div><span class="error-msg" id="signErr"></span></div>
+        </div>
+      </div>
       <button type="submit" class="primary" id="upload" data-t="upload"></button>
-      <div class="ok" id="uploadedMsg" hidden data-t="uploaded"></div>
     </form>
   </section>
 
@@ -108,59 +177,71 @@
       <h2 data-t="h3"></h2>
       <p data-t="p3"></p>
       <div class="alert-error" id="banner" hidden data-t="banner"></div>
-      <div class="field"><div class="labelrow"><label for="user" data-t="user"></label><span class="error-msg"></span></div><input type="text" id="user" name="userId" autocomplete="off"></div>
-      <div class="field"><div class="labelrow"><label for="pass" data-t="pass"></label><span class="error-msg"></span></div><input type="password" id="pass" name="password" autocomplete="off"></div>
+      <div class="field"><div class="labelrow"><label for="user" data-t="user"></label></div><div><input type="text" id="user" name="userId" autocomplete="off"><span class="error-msg"></span></div></div>
+      <div class="field"><div class="labelrow"><label for="pass" data-t="pass"></label></div><div><input type="password" id="pass" name="password" autocomplete="off"><span class="error-msg"></span></div></div>
       <button type="submit" class="primary" id="loginBtn" data-t="login"></button>
     </form>
   </section>
-</main>
 
-<!-- For the person giving the demo. Not part of the pretend website. -->
-<aside id="presenter">
-  <details open>
-    <summary>🎤 Presenter tools <span>(not part of the site)</span></summary>
-    <button type="button" id="fillMistakes">1. Fill in common mistakes</button>
-    <button type="button" id="samplePhoto">2. Choose a wrong-size photo</button>
-    <button type="button" id="sampleSign">3. Choose a too-big signature</button>
-    <button type="button" id="fillLogin">4. Try a wrong password</button>
-    <button type="button" id="reset">↺ Start again</button>
-  </details>
+  <!-- The happy end of the story. -->
+  <section class="card" id="step4" hidden>
+    <div class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></div>
+    <h2 data-t="h4"></h2>
+    <p data-t="p4"></p>
+    <div class="refno"><span data-t="refno"></span><b>ND-2026-00417</b></div>
+  </section>
+</main>
+</div>
+
+<!-- For the person giving the demo. Not part of the pretend website. Press Alt+P to hide or show it. -->
+<aside id="presenter" aria-label="Presenter tools">
+  <span>Presenter tools (Alt+P hides)</span>
+  <button type="button" id="fillMistakes">1. Mistakes</button>
+  <button type="button" id="samplePhoto">2. Photo</button>
+  <button type="button" id="sampleSign">3. Signature</button>
+  <button type="button" id="fillLogin">4. Bad login</button>
+  <button type="button" id="fixAll">Correct it</button>
+  <button type="button" id="reset">Start again</button>
 </aside>
 
 <script>
 const TEXT = {
   en: {
-    title: 'Demo Scholarship Portal', sub: 'Apply for the 2026 merit scholarship',
-    strip: 'A practice website for demonstrating FormGuard. Not a real government site: do not enter real details.',
-    s1: '1. Applicant details', s2: '2. Upload documents', s3: '3. Check status',
+    title: 'Nayi Disha Scholarship', sub: 'Online application, 2026',
+    award: 'a year for first-year college students. Apply by 31 December 2026.',
+    strip: 'A practice website for demonstrating FormGuard. Not a real scholarship: do not enter real details.',
+    s1: 'Applicant details', s2: 'Upload documents', s3: 'Log in and submit',
     h1: 'Applicant details', p1: 'Fill in your details exactly as on your Aadhaar card.',
     name: 'Full name', mobile: 'Mobile number', email: 'Email ID', aadhaar: 'Aadhaar number', pin: 'PIN code', ifsc: 'Bank IFSC code',
     hName: 'As written on your Aadhaar card', hMobile: 'We will send an OTP to this number', hEmail: 'Your receipt will be sent here',
-    hAadhaar: 'The number on your Aadhaar card', hPin: 'PIN code of your address', hIfsc: 'Printed on your cheque book or passbook',
-    save: 'Save and continue', saved: '✓ Details saved. Go to step 2.',
+    hAadhaar: 'The number on your Aadhaar card', hPin: 'PIN code of your address', hIfsc: 'On your cheque or passbook',
+    save: 'Save and continue',
     h2: 'Upload documents', p2: 'Upload a recent photograph and your signature.',
-    photo: 'Photograph', hPhoto: 'JPG only · 200 × 230 pixels · max 50 KB', pick: '📤 Choose file',
+    photo: 'Photograph', hPhoto: 'JPG only · 200 × 230 pixels, max 50\u00a0KB', pick: 'Choose file',
     sign: 'Signature', hSign: 'JPG or PNG · max 20 KB',
-    upload: 'Upload documents', uploaded: '✓ Documents uploaded.',
-    h3: 'Check application status', p3: 'Log in with the User ID you created when you registered.',
+    upload: 'Upload documents',
+    h4: 'Application received', p4: 'We will send updates to your mobile number.', refno: 'Application number',
+    h3: 'Log in to submit', p3: 'Log in with the User ID you created when you registered.',
     user: 'User ID', pass: 'Password', login: 'Log in',
     banner: 'Incorrect User ID or Password. You have 2 attempts remaining.',
     req: 'Required', bad: 'Invalid input', fileSize: 'File size exceeds limit', fileType: 'Invalid file format', fileDims: 'Invalid photo dimensions',
   },
   hi: {
-    title: 'डेमो छात्रवृत्ति पोर्टल', sub: '2026 मेरिट छात्रवृत्ति के लिए आवेदन',
-    strip: 'FormGuard दिखाने के लिए अभ्यास वेबसाइट। यह असली सरकारी साइट नहीं है: असली जानकारी न डालें।',
-    s1: '1. आवेदक का विवरण', s2: '2. दस्तावेज़ अपलोड', s3: '3. स्थिति देखें',
+    title: 'नई दिशा छात्रवृत्ति', sub: 'ऑनलाइन आवेदन, 2026',
+    award: 'हर साल, कॉलेज के पहले वर्ष के छात्रों के लिए। अंतिम तिथि 31 दिसंबर 2026।',
+    strip: 'FormGuard दिखाने के लिए अभ्यास वेबसाइट। यह असली छात्रवृत्ति नहीं है: असली जानकारी न डालें।',
+    s1: 'आवेदक का विवरण', s2: 'दस्तावेज़ अपलोड', s3: 'लॉगिन और जमा',
     h1: 'आवेदक का विवरण', p1: 'अपना विवरण ठीक वैसे ही भरें जैसा आधार कार्ड पर है।',
     name: 'पूरा नाम', mobile: 'मोबाइल नंबर', email: 'ईमेल आईडी', aadhaar: 'आधार संख्या', pin: 'पिन कोड', ifsc: 'बैंक IFSC कोड',
     hName: 'जैसा आधार कार्ड पर लिखा है', hMobile: 'इस नंबर पर OTP भेजा जाएगा', hEmail: 'आवेदन की रसीद यहाँ आएगी',
     hAadhaar: 'आधार कार्ड पर लिखी संख्या', hPin: 'आपके पते का पिन कोड', hIfsc: 'चेक बुक या पासबुक पर छपा होता है',
-    save: 'सहेजें और आगे बढ़ें', saved: '✓ विवरण सहेज लिया गया। चरण 2 पर जाएँ।',
+    save: 'सहेजें और आगे बढ़ें',
     h2: 'दस्तावेज़ अपलोड करें', p2: 'हाल की फ़ोटो और अपने हस्ताक्षर अपलोड करें।',
-    photo: 'फ़ोटो', hPhoto: 'सिर्फ़ JPG · 200 × 230 पिक्सल · ज़्यादा से ज़्यादा 50 KB', pick: '📤 फ़ाइल चुनें',
+    photo: 'फ़ोटो', hPhoto: 'सिर्फ़ JPG · 200 × 230 पिक्सल · ज़्यादा से ज़्यादा 50 KB', pick: 'फ़ाइल चुनें',
     sign: 'हस्ताक्षर', hSign: 'JPG या PNG · ज़्यादा से ज़्यादा 20 KB',
-    upload: 'दस्तावेज़ अपलोड करें', uploaded: '✓ दस्तावेज़ अपलोड हो गए।',
-    h3: 'आवेदन की स्थिति देखें', p3: 'पंजीकरण के समय बनाई गई यूज़र आईडी से लॉगिन करें।',
+    upload: 'दस्तावेज़ अपलोड करें',
+    h4: 'आवेदन मिल गया', p4: 'आगे की जानकारी आपके मोबाइल नंबर पर भेजी जाएगी।', refno: 'आवेदन संख्या',
+    h3: 'जमा करने के लिए लॉगिन करें', p3: 'पंजीकरण के समय बनाई गई यूज़र आईडी से लॉगिन करें।',
     user: 'यूज़र आईडी', pass: 'पासवर्ड', login: 'लॉगिन',
     banner: 'गलत यूज़र आईडी या पासवर्ड। आपके पास 2 प्रयास बाकी हैं।',
     req: 'आवश्यक', bad: 'अमान्य प्रविष्टि', fileSize: 'फ़ाइल का आकार सीमा से अधिक है', fileType: 'अमान्य फ़ाइल प्रारूप', fileDims: 'फ़ोटो का नाप गलत है',
@@ -178,8 +259,9 @@ function applyLang() {
 }
 document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; applyLang(); }));
 
+const markDone = (n, on) => document.querySelector(`.steps [data-step="${n}"]`).classList.toggle('done', on);
 function showStep(n) {
-  for (const i of [1, 2, 3]) $('step' + i).hidden = i !== n;
+  for (const i of [1, 2, 3, 4]) $('step' + i).hidden = i !== n;
   document.querySelectorAll('.steps button').forEach((b) => {
     if (+b.dataset.step === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
@@ -212,7 +294,8 @@ function check(id) {
 $('details').addEventListener('submit', (e) => {
   e.preventDefault();
   const ok = Object.keys(CHECKS).map(check).every(Boolean);
-  $('savedMsg').hidden = !ok;
+  markDone(1, ok);
+  if (ok) showStep(2);
 });
 // once the site has complained about a box, it checks it again when the person leaves it
 for (const id of Object.keys(CHECKS)) {
@@ -220,6 +303,23 @@ for (const id of Object.keys(CHECKS)) {
 }
 
 // ---------- step 2: photo and signature ----------
+/** The small preview: FormGuard's fix changes the picture and its size in front of the audience. */
+async function preview(input) {
+  const f = input.files[0], box = $(input.id + 'Thumb'), about = $(input.id + 'About');
+  if (box.dataset.url) URL.revokeObjectURL(box.dataset.url);
+  box.dataset.url = '';
+  box.style.backgroundImage = '';
+  box.classList.remove('has');
+  about.dataset.info = '';
+  if (!f || !/^image\//.test(f.type)) return;
+  const b = await createImageBitmap(f).catch(() => null);
+  if (!b || input.files[0] !== f) return;
+  box.dataset.url = URL.createObjectURL(f);
+  box.style.backgroundImage = `url(${box.dataset.url})`;
+  box.classList.add('has');
+  about.dataset.info = `${b.width} × ${b.height} · ${Math.max(1, Math.round(f.size / 1024))} KB`;
+  b.close();
+}
 async function checkFile(input, errEl, maxKB, size) {
   const f = input.files[0];
   if (!f) return setError(input, 'req', errEl);
@@ -235,19 +335,25 @@ async function checkFile(input, errEl, maxKB, size) {
 }
 const checkPhoto = () => checkFile($('photo'), $('photoErr'), 50, [200, 230]);
 const checkSign = () => checkFile($('sign'), $('signErr'), 20);
-$('photo').addEventListener('change', checkPhoto);
-$('sign').addEventListener('change', checkSign);
+$('photo').addEventListener('change', () => { preview($('photo')); checkPhoto(); });
+$('sign').addEventListener('change', () => { preview($('sign')); checkSign(); });
 $('docs').addEventListener('submit', async (e) => {
   e.preventDefault();
   await Promise.all([checkPhoto(), checkSign()]);
-  $('uploadedMsg').hidden = !!($('photoErr').dataset.err || $('signErr').dataset.err);
+  const ok = !$('photoErr').dataset.err && !$('signErr').dataset.err;
+  markDone(2, ok);
+  if (ok) showStep(3);
 });
 
+const RIGHT_PASS = 'Disha@2026';   // a pretend login for this page only
 // ---------- step 3: one banner for the whole login form ----------
 $('login').addEventListener('submit', (e) => {
   e.preventDefault();
   const missing = ['user', 'pass'].filter((id) => { const empty = !$(id).value; setError($(id), empty ? 'req' : ''); return empty; });
-  $('banner').hidden = missing.length > 0;
+  const ok = !missing.length && $('pass').value === RIGHT_PASS;
+  $('banner').hidden = ok || missing.length > 0;
+  markDone(3, ok);
+  if (ok) showStep(4);
 });
 
 // ---------- presenter tools ----------
@@ -262,20 +368,34 @@ $('fillMistakes').addEventListener('click', () => {
   set('ifsc', 'SBIN001234');             // 10 characters instead of 11
 });
 
-/** A colourful, noisy picture: noise is hard to compress, so it behaves like a real photo. */
-async function makeImage(w, h, quality, name) {
+/** A drawn portrait or signature. The noise is hard to compress, so it behaves like a real photo or scan. */
+async function makeImage(kind, w, h, quality, noise) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, '#3b82f6'); g.addColorStop(1, '#f59e0b');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (kind === 'photo') {
+    const u = h / 100, cx = w / 2;
+    const oval = (x, y, rx, ry, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); };
+    ctx.fillStyle = '#bcd6e6'; ctx.fillRect(0, 0, w, h);
+    oval(cx, 108 * u, 38 * u, 34 * u, '#0b5d4e');        // shirt
+    ctx.fillStyle = '#b97f5a'; ctx.fillRect(cx - 7 * u, 58 * u, 14 * u, 20 * u);
+    oval(cx, 38 * u, 21 * u, 23 * u, '#2a1d18');         // hair
+    oval(cx, 45 * u, 17 * u, 21 * u, '#c98f68');         // face
+    oval(cx - 6.5 * u, 43 * u, 1.9 * u, 2.2 * u, '#2a1d18');
+    oval(cx + 6.5 * u, 43 * u, 1.9 * u, 2.2 * u, '#2a1d18');
+    ctx.strokeStyle = '#7d3f33'; ctx.lineWidth = 1.5 * u; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(cx, 50 * u, 7 * u, 0.5, Math.PI - 0.5); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#f2f2ee'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#1b2f7a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `italic ${Math.round(h * 0.5)}px "Segoe Script", "Brush Script MT", cursive`;
+    ctx.fillText('R. Kumar', w / 2, h / 2, w * 0.86);
+  }
   const img = ctx.getImageData(0, 0, w, h);
-  for (let i = 0; i < img.data.length; i += 4) { const n = (Math.random() - 0.5) * 90; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; }
+  for (let i = 0; i < img.data.length; i += 4) { const n = (Math.random() - 0.5) * noise; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; }
   ctx.putImageData(img, 0, 0);
-  ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(w / 10)}px sans-serif`;
-  ctx.fillText('SAMPLE', w * 0.1, h * 0.6);
-  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', quality));
-  return new File([blob], name, { type: 'image/jpeg' });
+  // toDataURL, not toBlob: Chrome delays toBlob for several seconds after a mouse click
+  const bytes = Uint8Array.from(atob(c.toDataURL('image/jpeg', quality).split(',')[1]), (x) => x.charCodeAt(0));
+  return new File([bytes], kind === 'photo' ? 'my_photo.jpg' : 'signature.jpg', { type: 'image/jpeg' });
 }
 function putFile(input, file) {
   const dt = new DataTransfer();
@@ -283,18 +403,37 @@ function putFile(input, file) {
   input.files = dt.files;
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
-$('samplePhoto').addEventListener('click', async () => { showStep(2); putFile($('photo'), await makeImage(900, 500, 0.9, 'my_photo.jpg')); });
-$('sampleSign').addEventListener('click', async () => { showStep(2); putFile($('sign'), await makeImage(900, 300, 0.95, 'signature.jpg')); });
+$('samplePhoto').addEventListener('click', async () => { showStep(2); putFile($('photo'), await makeImage('photo', 720, 800, 0.92, 34)); });
+$('sampleSign').addEventListener('click', async () => { showStep(2); putFile($('sign'), await makeImage('sign', 900, 360, 0.95, 34)); });
 $('fillLogin').addEventListener('click', () => {
   showStep(3);
   set('user', 'rahul_k2001'); set('pass', 'Rahul@123');
   $('loginBtn').click();
 });
+/** Fill the step on screen with right answers, so the story can move on. The presenter presses the site's own button. */
+$('fixAll').addEventListener('click', async () => {
+  if (!$('step1').hidden) {
+    const good = { name: 'Rahul Kumar', mobile: '9876543210', email: 'rahul@example.com', aadhaar: '234567890124', pin: '411001', ifsc: 'SBIN0001234' };
+    for (const id of Object.keys(good)) { set(id, good[id]); $(id).dispatchEvent(new Event('input', { bubbles: true })); check(id); }
+  } else if (!$('step2').hidden) {
+    putFile($('photo'), await makeImage('photo', 200, 230, 0.8, 6));
+    putFile($('sign'), await makeImage('sign', 300, 120, 0.7, 4));
+  } else if (!$('step3').hidden) {
+    set('user', 'rahul_k2001'); set('pass', RIGHT_PASS);
+    $('banner').hidden = true;
+    for (const id of ['user', 'pass']) setError($(id), '');
+  }
+});
 $('reset').addEventListener('click', () => {
   for (const id of [...Object.keys(CHECKS), 'user', 'pass']) { set(id, ''); setError($(id), ''); }
   for (const [id, err] of [['photo', 'photoErr'], ['sign', 'signErr']]) { putFile($(id), null); setError($(id), '', $(err)); }
-  for (const id of ['savedMsg', 'uploadedMsg', 'banner']) $(id).hidden = true;
+  $('banner').hidden = true;
+  for (const n of [1, 2, 3]) markDone(n, false);
   showStep(1);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.altKey && e.code === 'KeyP') { e.preventDefault(); $('presenter').hidden = !$('presenter').hidden; }
 });
 
 applyLang();

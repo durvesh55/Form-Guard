@@ -126,6 +126,9 @@ import STYLE from './style.js';
     if (it) open(it); else closeSoon();
   }, true);
 
+  /** Is a card open for a box that is still on screen? (A site may have moved on to its next step.) */
+  const reading = () => [...items.values()].some((it) => it.id === active && it.box.isConnected && it.box.getClientRects().length);
+
   function show(field, s, opts = {}) {
     ensureHost();
     hideHint(field);
@@ -135,7 +138,10 @@ import STYLE from './style.js';
     const it = { id: old ? old.id : nextId++, field, box: opts.anchor || visibleBox(field), group: opts.group || [field], s, kind,
       problem: kind !== 'file' || s.source === 'file-check', actions: opts.actions, signature: opts.signature };
     items.set(field, it);
-    if (kind === 'file') open(it, true);   // the user just chose a file: show the result and its fix button
+    // The user just chose a file: show the result and its fix button. But the later "attached" note (compact)
+    // must not pop up over whatever the user is reading by then.
+    if (kind === 'file' && !(opts.compact && old)) open(it, true);
+    else if (!reading() && it.box.matches(':hover')) open(it);   // the mouse was already resting on this box
     else render();
   }
 

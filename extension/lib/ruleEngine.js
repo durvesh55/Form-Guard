@@ -93,7 +93,10 @@
   const TOPICS = [
     [/reach|impact/i, 'tipImpact'], [/motivat|why (do|are|would) you|why this/i, 'tipWhy'], [/deadline/i, 'tipDeadline'],
     [/conference/i, 'tipEvents'], [/about yourself|introduce yourself|cover letter/i, 'tipAbout'],
-    [/experience/i, 'tipExperience'], [/describe.*project|your project/i, 'tipProject'],
+    [/experience/i, 'tipExperience'], [/(describe|description|explain|about|summary|abstract|details?)\b.*\bproject|\bproject\b.*(description|summary|abstract|details?|about)|your project|(प्रोजेक्ट|परियोजना).*(विवरण|बारे|जानकारी)/i, 'tipProject'],
+    [/\b(objectives?|goals?|purpose)\b|उद्देश्य|लक्ष्य/i, 'tipGoal'], [/\bskills?\b|कौशल/i, 'tipSkills'],
+    [/\bachievements?\b|\bawards?\b|उपलब्धि/i, 'tipAchievement'], [/\b(complaint|grievance|feedback)\b|शिकायत/i, 'tipComplaint'],
+    [/\b(describe|description)\b|विवरण लिख/i, 'tipDescribe'],
   ];
 
   const VAGUE = /^(invalid|error|wrong|incorrect|not valid|please check|invalid input|invalid value|invalid format|field is invalid)\b/i;
