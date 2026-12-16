@@ -20,15 +20,15 @@
 | Forms inside iframes | Yes (tested) | Needs the extension to be allowed on the frame's site. Cross-origin frames work once "all websites" is turned on. |
 | Forms inside **open** Shadow DOM (web components) | Yes (tested) | |
 | Forms inside **closed** Shadow DOM | No | Browsers do not let any extension see inside a closed shadow root. |
-| File upload with hidden styled buttons | Yes (tested) | An "✓ Attached" note is shown because the browser shows no file name. |
+| File upload with hidden styled buttons | Yes (tested) | A green tick is shown on the box because the browser shows no file name. |
 | Picture size rules in pixels | Yes (tested) | Only when the site's own text states pixels, e.g. "200 x 230 pixels". |
 | Pages opened as local `file://` files | Only if you enable "Allow access to file URLs" | Serve them with `npm run test-page` instead. |
 | `chrome://` pages, the Chrome Web Store | No | Chrome blocks all extensions there. |
 
 ## How this is checked
 
-- **Automated, in a real browser:** `cd e2e && npm test` loads the extension into Chromium and runs 16 checks against `test/test-form.html` (sections A–I), including the zero-network-requests check.
-- **Compatibility sweep on real portals:** `cd e2e && npm run sweep`. It opens each site in `e2e/sites.json` with the extension, presses the first submit-like button on empty fields, and records what FormGuard found. Results below are regenerated each run.
+- **Automated, in a real browser:** `cd e2e && npm test` loads the extension into Chromium and runs 20 checks against `test/test-form.html` (sections A–I), including the zero-network-requests check.
+- **Compatibility sweep on real portals:** `cd e2e && npm run sweep`. It opens each site in `e2e/sites.json` with the extension, presses the first submit-like button on empty fields, and records what FormGuard found. Results below are regenerated each run. The last run was before the December 2026 redesign, so sample texts show the older card layout.
 
 > The sweep is a **first screening, not a guarantee**. It runs in a headless robot browser on public pre-login pages. Sites that block robots, show a captcha or need a real login will show "no form found" even if FormGuard would work for a real person. Confirm important portals by hand.
 

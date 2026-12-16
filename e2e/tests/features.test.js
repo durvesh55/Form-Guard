@@ -77,6 +77,7 @@ test('live counter: "5 of 10 numbers", turns into a tick when the count is right
     const hint = page.locator('formguard-root .hint');
     await hint.waitFor({ timeout: 5000 });
     assert.match(await hint.innerText(), /Mobile number: 5 of 10 numbers/);
+    assert.ok(await hint.evaluate((n) => n.offsetHeight) < 34, 'the counter stays on one line');
     await mobile.pressSequentially('43210');
     assert.match(await hint.innerText(), /✓ 10 numbers/);
     assert.ok(await hint.evaluate((n) => n.classList.contains('ok')), 'counter should turn green');

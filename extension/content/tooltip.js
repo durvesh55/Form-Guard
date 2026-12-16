@@ -44,7 +44,7 @@ Error generating stack: `+a.message+`
   .foot { font-size: 11px; color: #bc4c00; margin-top: 4px; }
   ul { margin: 4px 0; padding-left: 18px; } .summary { margin: 4px 0; }
   /* Live counter while typing: "Mobile number: 6 of 10 numbers" */
-  .hint { position: absolute; z-index: 1; max-width: 320px; padding: 2px 10px; border-radius: 12px; background: #fffdf5; color: #1f2328;
+  .hint { position: absolute; z-index: 1; width: max-content; max-width: 320px; box-sizing: border-box; padding: 2px 10px; border-radius: 12px; background: #fffdf5; color: #1f2328;
           border: 1px solid #e3b341; font: 600 calc(13px * var(--s, 1))/1.5 system-ui, "Nirmala UI", sans-serif; pointer-events: none; }
   .hint.ok { background: #dafbe1; border-color: #1a7f37; color: #0b4a1f; }
   :host([data-contrast]) .tip, :host([data-contrast]) .hint { background: #fff; color: #000; border: 2px solid #000; border-left-width: 6px; }
