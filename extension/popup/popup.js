@@ -15,7 +15,7 @@ const CONTENT_FILES = [
   'lib/sanitizer.js', 'lib/rules.js', 'lib/rulesText.js', 'lib/i18n.js', 'lib/regexToEnglish.js', 'lib/ruleEngine.js',
   'content/dom.js', 'content/tooltip.js', 'content/imageResize.js', 'content/fileAssist.js', 'content/detector.js',
 ];
-const DEFAULTS = { enabled: true, tooltips: true, aiEnabled: false, lang: 'en', autoClear: true, liveHint: true, textSize: 'normal', contrast: false, serverUrl: 'http://localhost:3000/explain' };
+const DEFAULTS = { enabled: true, tooltips: true, aiEnabled: false, aiChat: false, lang: 'en', autoClear: true, liveHint: true, textSize: 'normal', contrast: false, serverUrl: 'http://localhost:3000/explain' };
 const ALL_SITES = ['https://*/*', 'http://*/*'];
 const $ = (id) => document.getElementById(id);
 const UI = globalThis.FG_UI;
@@ -26,21 +26,38 @@ let allSites = false;
 let page = { kind: 'checking' };   // checking | na | blocked | ok
 const T = (key, params) => UI.t(settings.lang, key, params);
 
+/** Line icons, the same style as ui/Icon.jsx. */
+const ICONS = {
+  gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
+  wait: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', info: 'M12 11v5.500M12 7.500v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  alert: 'M12 8v5M12 16.500v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', pause: 'M9 6v12M15 6v12', check: 'M5 12.500l4.500 4.500L19 7.500',
+};
+function svgIcon(name) {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  const attrs = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+  for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, v);
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+
 // ---------------- status: one sentence about THIS page ------------------------------------
 function renderStatus() {
-  let cls = '', icon = '⏳', title = T('stChecking'), sub = '';
-  if (page.kind === 'na') { cls = 'off'; icon = 'ℹ️'; title = T('stNA'); sub = T('stNASub'); }
-  else if (page.kind === 'blocked') { cls = 'warn'; icon = '⚠️'; title = T('stBlocked'); sub = page.file ? T('stBlockedFile') : T('stBlockedOther'); }
+  let cls = '', icon = 'wait', title = T('stChecking'), sub = '';
+  if (page.kind === 'na') { cls = 'off'; icon = 'info'; title = T('stNA'); sub = T('stNASub'); }
+  else if (page.kind === 'blocked') { cls = 'warn'; icon = 'alert'; title = T('stBlocked'); sub = page.file ? T('stBlockedFile') : T('stBlockedOther'); }
   else if (page.kind === 'ok') {
-    if (!settings.enabled) { cls = 'off'; icon = '⏸️'; title = T('stPaused'); sub = T('stPausedSub'); }
-    else if (page.errors > 0) { cls = 'warn'; icon = '💡'; title = T('stProblems', { n: page.errors }); sub = T('stProblemsSub'); }
-    else if (page.fields === 0) { cls = 'off'; icon = 'ℹ️'; title = T('stNoForms'); sub = T('stNoFormsSub'); }
-    else { cls = 'ok'; icon = '✅'; title = T('stOk'); sub = T('stOkSub'); }
+    if (!settings.enabled) { cls = 'off'; icon = 'pause'; title = T('stPaused'); sub = T('stPausedSub'); }
+    else if (page.errors > 0) { cls = 'warn'; icon = 'alert'; title = T('stProblems', { n: page.errors }); sub = T('stProblemsSub'); }
+    else if (page.fields === 0) { cls = 'off'; icon = 'info'; title = T('stNoForms'); sub = T('stNoFormsSub'); }
+    else { cls = 'ok'; icon = 'check'; title = T('stOk'); sub = T('stOkSub'); }
   }
   $('statusCard').className = 'status-card ' + cls;
-  $('statusIcon').textContent = icon;
+  $('statusIcon').replaceChildren(svgIcon(icon));
   $('statusTitle').textContent = title;
   $('statusSub').textContent = sub;
+  // the Errors / Chatbot tabs (tabs.js) load the list for this tab
+  window.dispatchEvent(new CustomEvent('fg-page', { detail: { lang: settings.lang, aiChat: settings.aiChat, host: tab && tab.url ? new URL(tab.url).hostname : '', tabId: page.kind === 'ok' ? tab.id : null } }));
 }
 
 async function ping() {
@@ -97,17 +114,25 @@ $('turnOnBtn').addEventListener('click', async () => {
   renderTurnOn();
 });
 
+// ---------------- settings button: settings take the place of the list / chat --------------
+$('gear').append(svgIcon('gear'));
+$('gear').addEventListener('click', () => { $('adv').open = !$('adv').open; });
+$('adv').addEventListener('toggle', () => $('gear').setAttribute('aria-expanded', String($('adv').open)));
+
 // ---------------- language + settings -------------------------------------------------------
 function applyLang() {
   document.documentElement.lang = settings.lang;
   document.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = T(n.dataset.i18n); });
   document.querySelectorAll('.langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === settings.lang)));
+  $('gear').title = T('adv'); $('gear').setAttribute('aria-label', T('adv'));
   renderStatus(); renderTurnOn(); renderLog();
 }
 
 const POPUP_ZOOM = { normal: 1, large: 1.15, xlarge: 1.3 };
 function applyDisplayPrefs() {
-  document.body.style.zoom = String(POPUP_ZOOM[settings.textSize] || 1);
+  const zoom = String(POPUP_ZOOM[settings.textSize] || 1);
+  document.body.style.zoom = zoom;
+  document.body.style.setProperty('--z', zoom);   // bigger text, same window height
   document.body.classList.toggle('hc', !!settings.contrast);
 }
 
@@ -120,7 +145,9 @@ function syncControls() {
   $('autoClear').checked = settings.autoClear;
   $('aiEnabled').checked = settings.aiEnabled;
   $('serverUrl').value = settings.serverUrl;
-  $('aiBox').hidden = !settings.aiEnabled;
+  $('aiChat').checked = settings.aiChat;
+  $('aiBox').hidden = !settings.aiEnabled && !settings.aiChat;   // the server address is shared by both
+  $('aiExplainNote').hidden = !settings.aiEnabled;
 }
 
 document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => {
@@ -135,9 +162,9 @@ $('contrast').addEventListener('change', (e) => { settings.contrast = e.target.c
 $('openReport').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('report/report.html') }));
 $('autoClear').addEventListener('change', (e) => chrome.storage.local.set({ autoClear: e.target.checked }));
 $('aiEnabled').addEventListener('change', (e) => {
-  $('aiBox').hidden = !e.target.checked;
   chrome.storage.local.set({ aiEnabled: e.target.checked });
 });
+$('aiChat').addEventListener('change', (e) => chrome.storage.local.set({ aiChat: e.target.checked }));
 $('serverUrl').addEventListener('change', (e) => {
   try { new URL(e.target.value); chrome.storage.local.set({ serverUrl: e.target.value.trim() }); }
   catch (err) { e.target.value = DEFAULTS.serverUrl; }
@@ -157,9 +184,9 @@ async function renderLog() {
   $('exportUnknown').disabled = !unknownFields.length;
 
   const line = $('privacyLine');
-  if (settings.aiEnabled) {
+  if (settings.aiEnabled || settings.aiChat) {
     let host = settings.serverUrl; try { host = new URL(settings.serverUrl).host; } catch (e) { /* keep */ }
-    line.textContent = T('privAI', { host }); line.className = 'privacy warn';
+    line.textContent = [settings.aiEnabled && T('privAI', { host }), settings.aiChat && T('privChat', { host })].filter(Boolean).join(' '); line.className = 'privacy warn';
   } else { line.textContent = T('privOk'); line.className = 'privacy'; }
 
   const list = $('log');
@@ -173,7 +200,7 @@ async function renderLog() {
     else if (e.kind === 'blocked') text = T('logBlocked');
     else if (e.kind === 'sent') {
       const m = /to ([^\s(]+)/.exec(e.detail || '');
-      text = T('logSent', { bytes: e.bytes || 0, host: m ? m[1] : '' });
+      text = T(/chat question/.test(e.detail || '') ? 'logChat' : 'logSent', { bytes: e.bytes || 0, host: m ? m[1] : '' });
     }
     li.append(el('div', null, text));
     li.append(el('div', 'meta', [new Date(e.t).toLocaleTimeString(), e.host].filter(Boolean).join(' · ')));
@@ -199,7 +226,7 @@ $('exportLog').addEventListener('click', async () => {
 
 chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== 'local') return;
-  if (changes.lang || changes.enabled || changes.aiEnabled || changes.serverUrl || changes.autoClear || changes.liveHint || changes.textSize || changes.contrast) {
+  if (changes.lang || changes.enabled || changes.aiEnabled || changes.aiChat || changes.serverUrl || changes.autoClear || changes.liveHint || changes.textSize || changes.contrast) {
     settings = await chrome.storage.local.get(DEFAULTS);
     syncControls(); applyLang();
   } else if (changes.auditLog || changes.unknownFields) renderLog();

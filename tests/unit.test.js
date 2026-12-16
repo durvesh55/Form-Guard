@@ -52,9 +52,48 @@ test('rule matching', () => {
   assert.strictEqual(findRule({ label: 'Confirm Password', type: 'password' }).rule.id, 'confirm-password');
   assert.strictEqual(findRule({ label: 'Password', type: 'password' }).rule.id, 'password');
   assert.strictEqual(findRule({ label: 'User Name' }).rule.id, 'username');
-  assert.strictEqual(findRule({ label: 'Company' }), null);   // "pan" must not match inside "company"
+  assert.strictEqual(findRule({ label: 'Company' }).rule.id, 'company'); // "pan" must not match inside "company"
   assert.strictEqual(findRule({ label: 'IFSC Code' }).rule.id, 'ifsc');
   assert.ok(RULES.length >= 15);
+});
+
+test('forms labelled in Hindi are recognised', () => {
+  const id = (label) => { const m = findRule({ label, type: 'text' }); return m ? m.rule.id : null; };
+  const cases = {
+    'मोबाइल नंबर': 'mobile', 'फोन नंबर': 'mobile', 'आधार संख्या *': 'aadhaar', 'पिन कोड': 'pincode', 'पूरा नाम': 'name',
+    'पिता का नाम': 'name', 'ई-मेल': 'email', 'जन्म तिथि': 'date', 'पासवर्ड': 'password', 'पासवर्ड की पुष्टि करें': 'confirm-password',
+    'यूज़र नाम': 'username', 'खाता संख्या': 'bank-account', 'पैन नंबर': 'pan', 'ओटीपी': 'otp',
+  };
+  for (const [label, want] of Object.entries(cases)) assert.strictEqual(id(label), want, label);
+  assert.strictEqual(id('उपनाम'), null);   // no match inside another word
+  assert.strictEqual(id('आधारभूत जानकारी'), null);
+});
+
+test('"+91" in a mobile box is not counted as part of the number', () => {
+  const { liveHint } = require('../extension/lib/ruleEngine.js');
+  // "+91 98765 4321": 15 characters, 11 digits, but only 9 of them are the number
+  const ctx = { label: 'Mobile No.', type: 'text', valueLength: 15, digitCount: 11, countryCode: true };
+  const s = explain(ctx);
+  assert.ok(s.lines.some((l) => l.text.startsWith('Remove +91')), JSON.stringify(s.lines));
+  assert.ok(s.lines.some((l) => l.text === 'You typed 9. Add 1 more number.'), JSON.stringify(s.lines));
+  assert.strictEqual(liveHint(ctx).text, 'Mobile number: 9 of 10 numbers');
+  const full = explain({ ...ctx, valueLength: 14, digitCount: 12 });
+  assert.strictEqual(full.headline, 'remove +91');
+});
+
+test('one-line summary: not cut at a symbol list, title not repeated', () => {
+  const name = explain({ label: 'पूरा नाम', type: 'text', valueLength: 5, lang: 'hi' });
+  assert.ok(!/#\s*\.$/.test(name.headline), name.headline);
+  const pw = explain({ label: 'Password', type: 'password', valueLength: 8 });
+  assert.ok(!pw.headline.startsWith('Password:'), pw.headline);
+});
+
+test('Hindi login banner and Hindi pixel sizes', () => {
+  const s = explain({ label: 'यूज़र आईडी', type: 'text', formLevel: true, lang: 'hi', errorText: 'गलत यूज़र आईडी या पासवर्ड। आपके पास 2 प्रयास बाकी हैं।' });
+  assert.strictEqual(s.title, 'लॉगिन में समस्या');
+  assert.ok(s.lines.some((l) => l.text.includes('लॉक')), texts(s));
+  const { parseDimensionText: P } = require('../extension/content/fileAssist.js');
+  assert.deepStrictEqual(P('सिर्फ़ JPG · 200 × 230 पिक्सल · ज़्यादा से ज़्यादा 50 KB'), { w: 200, h: 230, mode: 'exact' });
 });
 
 test('the visible label beats a misleading hidden name', () => {
@@ -282,4 +321,76 @@ test('sanitizer: apostrophes are not quotes, and curly or straight quoted values
 test('unknown field asks for AI only when nothing local matches', () => {
   assert.strictEqual(explain({ label: 'Widget code', type: 'text', errorText: 'Invalid' }).needsAI, true);
   assert.strictEqual(explain({ label: 'Widget code', type: 'text', pattern: '[0-9]{3}' }).needsAI, false);
+});
+
+test('empty required box with no matching rule says it needs an answer, not "did not say what"', () => {
+  for (const lang of ['en', 'hi']) {
+    const r = explain({ lang, type: 'textarea', label: 'Tell us about your project', required: true, valueLength: 0, validity: { valueMissing: true } });
+    assert.ok(!/did not say|कारण नहीं बताया/.test(r.lines[0].text), r.lines[0].text);
+    assert.equal(r.needsAI, false);
+  }
+});
+
+test('vague form banner says what to fill in the box under it', () => {
+  const ctx = { label: 'Email', type: 'email', formLevel: true, errorText: 'An error occurred. Please try again.' };
+  const empty = explain({ ...ctx, valueLength: 0 });
+  assert.match(empty.lines[1].text, /"Email" box is empty.*@/);
+  assert.match(empty.headline, /fill the "Email" box/);
+  assert.match(explain({ ...ctx, valueLength: 9 }).lines[1].text, /^Check what you typed/);
+});
+
+test('every labelled box gets told what to fill', () => {
+  const empty = { type: 'text', required: true, valueLength: 0, validity: { valueMissing: true } };
+  const city = explain({ ...empty, label: 'Location (City)*' });
+  assert.equal(city.ruleId, 'city');
+  assert.match(city.lines[0].text, /city/i);
+  const other = explain({ ...empty, label: 'What is your notice period?*' });
+  assert.equal(other.lines[0].text, 'Write your answer for "What is your notice period?" in this box.');
+  assert.equal(findRule({ label: 'Email Address', type: 'text' }).rule.id, 'email');
+  assert.equal(findRule({ label: 'Company name', type: 'text' }).rule.id, 'company');
+});
+
+test('chatbot answers from the page problems and the rules, and admits what it does not know', () => {
+  const { answer } = require('../extension/lib/chat.js');
+  const errors = [{ id: 1, title: 'First Name', headline: 'required, but empty', lines: [{ kind: 'main', text: 'A' }] },
+    { id: 2, title: 'Last Name', headline: 'required, but empty', lines: [{ kind: 'main', text: 'B' }] }];
+  assert.match(answer('What is wrong?', { errors }).text, /1\. First Name\n2\. Last Name/);
+  assert.equal(answer('how do I fill last name', { errors }).error.id, 2);
+  assert.equal(answer('2', { errors }).error.id, 2);
+  assert.match(answer('What is IFSC?').text, /IFSC/);
+  assert.match(answer('How do I write my mobile number?').text, /10 numbers/);
+  assert.match(answer('मोबाइल नंबर कैसे लिखें?', { lang: 'hi' }).text, /10 अंक/);
+  assert.match(answer('who won the cricket match').text, /do not know/);
+});
+
+test('AI chat: personal data is removed, websites are refused, and failures are reported', async () => {
+  const { buildChatPayload } = require('../extension/lib/sanitizer.js');
+  const { chat, originAllowed } = require('../server/chat.js');
+  const raw = { question: 'My PAN is ABCDE1234F and mobile 9876543210. How do I fill "First Name"?', secret: 'x',
+    errors: [{ box: 'PAN', problem: 'wrong', advice: 'ok', value: 'TYPED' }] };
+  const text = JSON.stringify(buildChatPayload(raw).payload);
+  assert.doesNotMatch(text, /ABCDE1234F|9876543210|TYPED|secret/);
+  assert.match(text, /fill First Name\?/);
+
+  assert.equal(originAllowed('https://evil.example'), false);
+  assert.equal(originAllowed('chrome-extension://' + 'a'.repeat(32)), true);
+
+  let sent;
+  const ai = (reply) => ({ beta: { messages: { create: async (req) => { sent = req; if (reply instanceof Error) throw reply; return reply; } } } });
+  const good = await chat(raw, ai({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'Write your name.' }] }));
+  assert.deepEqual(good, { ok: true, answer: 'Write your name.' });
+  assert.doesNotMatch(JSON.stringify(sent), /ABCDE1234F|9876543210/);
+  assert.equal((await chat(raw, ai({ stop_reason: 'refusal', content: [] }))).reason, 'refused');
+  assert.equal((await chat(raw, ai(Object.assign(new Error('no'), { status: 401 })))).reason, 'setup');
+  assert.equal((await chat({ question: ' ' }, ai(new Error('must not be called')))).reason, 'empty');
+});
+
+test('chatbot: a long question pasted from the form is kept whole and answered', () => {
+  const { answer } = require('../extension/lib/chat.js');
+  const { buildChatPayload } = require('../extension/lib/sanitizer.js');
+  const q = 'As Stripe grows, we are always aiming to expand our recruitment presence at conferences and gatherings. Please let us know of any conferences you’re planning to attend this year or have previously attended to help inform our team about future recruitment opportunities. Please also name the city and the company that sent you.';
+  const errors = [{ id: 1, title: 'First Name', headline: 'x', lines: [] }];
+  assert.match(answer(q, { errors }).text, /conferences or events/);
+  assert.ok(q.length > 300);
+  assert.ok(buildChatPayload({ question: q }).payload.question.endsWith('sent you.'));
 });

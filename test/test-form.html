@@ -149,6 +149,20 @@
     <span class="error-msg" id="h-photo-err"></span>
     <button type="button" id="genDim">Generate 900 × 500 photo → Applicant photo</button>
   </section>
+
+  <!-- ===================== I. Hindi labels ===================== -->
+  <section class="card" lang="hi">
+    <h2>I. हिन्दी में लिखा फ़ॉर्म (form labelled in Hindi)</h2>
+    <p>Switch FormGuard to हिन्दी, then click <b>जमा करें</b>. Expect one tooltip per field.</p>
+    <form onsubmit="event.preventDefault()">
+      <div class="grid">
+        <div><label for="i-mobile">मोबाइल नंबर</label><input id="i-mobile" required pattern="[6-9][0-9]{9}" value="98765"></div>
+        <div><label for="i-aadhaar">आधार संख्या</label><input id="i-aadhaar" required pattern="[2-9][0-9]{11}" value="2345 6789"></div>
+        <div><label for="i-pin">पिन कोड</label><input id="i-pin" required pattern="[1-9][0-9]{5}" value="4110"></div>
+      </div>
+      <button type="submit" id="hindiSubmit">जमा करें</button>
+    </form>
+  </section>
 </main>
 
 <script>

@@ -5,10 +5,16 @@
   "description": "Privacy-preserving on-device browser agent for form error detection, correction guidance and file assistance (ISRO PS 26171).",
   "scripts": {
     "test": "node --test tests/unit.test.js",
+    "build:ui": "node tools/build-ui.js",
     "test-page": "node test/serve.js",
     "e2e": "cd e2e && npm install && npm test",
     "e2e:sweep": "cd e2e && npm run sweep",
     "icons": "node tools/make-icons.js",
     "server": "cd server && npm install && npm start"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

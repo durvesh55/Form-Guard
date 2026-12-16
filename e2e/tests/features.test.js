@@ -60,7 +60,7 @@ test('E. a banner for the whole form is explained as a sign-in problem', { timeo
 
 test('a server-rendered error banner is found right after a reload, but a permanent red legend is not', { timeout: 60000 }, async () => {
   await onPage('/login-error.html', async (page) => {
-    await page.locator('formguard-root .tip').first().waitFor({ timeout: 8000 });
+    await page.locator('formguard-root .mark').first().waitFor({ timeout: 8000 });
     assert.match(joined(await h.tipTexts(page)), /Sign-in problem/);
   });
   await onPage('/static-legend.html', async (page) => {
@@ -95,11 +95,73 @@ test('clicking a button only marks ITS part of the page, not every form', { time
   });
 });
 
+test('a button in a part of the page with no fields does not mark the other forms', { timeout: 60000 }, async () => {
+  await onPage('/test-form.html', async (page) => {
+    await page.locator('#loadStep2').click();                   // its section has no fields yet
+    await page.waitForTimeout(1500);
+    assert.deepStrictEqual(await h.tipTexts(page), []);
+  });
+});
+
+test('I. a form labelled in Hindi is recognised', { timeout: 60000 }, async () => {
+  await h.setSettings({ lang: 'hi' });
+  try {
+    await onPage('/test-form.html', async (page) => {
+      await page.locator('#hindiSubmit').click();
+      await page.waitForTimeout(1500);
+      const tips = joined(await h.tipTexts(page));
+      assert.match(tips, /मोबाइल नंबर: 5 अंक और चाहिए/);
+      assert.match(tips, /आधार नंबर/);
+      assert.match(tips, /पिन कोड[\s\S]*2 अंक/);
+    });
+  } finally { await h.setSettings({ lang: 'en' }); }
+});
+
+test('demo site: every step of the demo story works', { timeout: 120000 }, async () => {
+  await onPage('/demo.html', async (page) => {
+    // step 1: one box correct, one empty, the rest wrong
+    await page.locator('#fillMistakes').click();
+    await page.locator('#name').fill('Rahul Kumar');
+    await page.locator('#email').fill('');
+    await page.locator('#save').click();
+    await page.waitForTimeout(1500);
+    let tips = await h.tipTexts(page);
+    const all = joined(tips);
+    assert.strictEqual(tips.length, 5, all);                       // no note on the correct name, no fake banner
+    assert.doesNotMatch(all, /Name|Problem with this form/);
+    assert.match(all, /Mobile number/);
+    assert.match(all, /Aadhaar number: 1 more number needed/);
+    assert.match(all, /IFSC code: 1 more letter or number needed/);
+
+    // the site and FormGuard both in Hindi
+    await h.setSettings({ lang: 'hi' });
+    await page.getByRole('button', { name: 'हिन्दी' }).click();
+    await page.waitForTimeout(1500);
+    tips = await h.tipTexts(page);
+    assert.match(joined(tips), /मोबाइल नंबर/);
+    assert.ok(tips.every((x) => DEVANAGARI.test(x)), joined(tips));
+    await h.setSettings({ lang: 'en' });
+    await page.getByRole('button', { name: 'English' }).click();
+
+    // step 2: wrong photo, fixed in one click
+    await page.locator('#samplePhoto').click();
+    const fix = page.locator('formguard-root .tip button.btn', { hasText: 'Fix the picture size' });
+    await fix.waitFor({ timeout: 10000 });
+    await fix.click();
+    await page.waitForFunction(() => !document.getElementById('photoErr').textContent, null, { timeout: 15000 });
+
+    // step 3: one banner for the whole form
+    await page.locator('#fillLogin').click();
+    await page.waitForTimeout(1500);
+    assert.match(joined(await h.tipTexts(page)), /Sign-in problem/);
+  });
+});
+
 test('G. a form inside an iframe is detected, and the badge adds the frames up', { timeout: 60000 }, async () => {
   await onPage('/test-form.html', async (page) => {
     const frame = page.frameLocator('#formFrame');
     await frame.locator('#iframeSubmit').click();
-    await frame.locator('formguard-root .tip').first().waitFor({ timeout: 8000 });
+    await frame.locator('formguard-root .mark').first().waitFor({ timeout: 8000 });
     const tips = joined(await frame.locator('formguard-root .tip').allInnerTexts());
     assert.match(tips, /Mobile number/);
     assert.match(tips, /PIN code/);
@@ -111,7 +173,7 @@ test('G. a form inside an iframe is detected, and the badge adds the frames up',
 test('F. a form inside an open Shadow DOM is detected', { timeout: 60000 }, async () => {
   await onPage('/test-form.html', async (page) => {
     await page.locator('#s-check').click();                      // Playwright pierces open shadow roots
-    await page.locator('formguard-root .tip').first().waitFor({ timeout: 8000 });
+    await page.locator('formguard-root .mark').first().waitFor({ timeout: 8000 });
     assert.match(joined(await h.tipTexts(page)), /Mobile number/);
   });
 });
@@ -162,7 +224,7 @@ test('popup: plain status, Hindi switch, and the settings are reachable', { time
     await popup.waitForTimeout(400);
     assert.match(await popup.locator('#statusTitle').innerText(), DEVANAGARI);
     assert.strictEqual((await h.getStorage('lang')).lang, 'hi');
-    await popup.locator('summary').click();
+    await popup.locator('#gear').click();
     assert.ok(await popup.locator('#liveHint').isVisible());
     assert.ok(await popup.locator('#textSize').isVisible());
   } finally {
@@ -201,4 +263,109 @@ test('PRIVACY: after all of the above, FormGuard made no outside requests and se
   const { auditLog = [] } = await h.getStorage('auditLog');
   assert.strictEqual(auditLog.filter((e) => e.kind === 'sent').length, 0);
   assert.ok(auditLog.length > 5, 'the activity log should have recorded the reads');
+});
+
+test('each wrong box has an error symbol; only the box under the mouse is explained, to its right', { timeout: 60000 }, async () => {
+  await onPage('/test-form.html', async (page) => {
+    await page.getByRole('button', { name: 'Submit A' }).click();
+    await page.locator('formguard-root .mark').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(800);
+    const open = page.locator('formguard-root .tip:not(.closed)');
+    assert.strictEqual(await page.locator('formguard-root .mark').count(), 12);
+    assert.strictEqual(await open.count(), 0, 'nothing is explained until the user points at a box');
+    await page.locator('#a-mobile').hover();
+    await open.waitFor({ timeout: 3000 });
+    assert.strictEqual(await open.count(), 1);
+    assert.match(await open.innerText(), /Mobile number/);
+    const box = await page.locator('#a-mobile').boundingBox(), card = await open.boundingBox();
+    assert.ok(card.x >= box.x + box.width, 'the card is on the right of the box');
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(600);
+    assert.strictEqual(await open.count(), 0);
+    await page.locator('#a-mobile').fill('9876543210');
+    await page.waitForTimeout(1200);
+    assert.doesNotMatch(joined(await h.tipTexts(page)), /Mobile number/);
+  });
+});
+
+test('popup: the Errors tab lists every problem with its solution, and the Chatbot answers', { timeout: 60000 }, async () => {
+  await onPage('/test-form.html', async (page) => {
+    await page.getByRole('button', { name: 'Submit A' }).click();
+    await page.waitForTimeout(1200);
+    const popup = await h.context.newPage();
+    try {
+      // a robot cannot open the real popup, so open it as a page and tell it which tab it belongs to
+      await popup.addInitScript((url) => {
+        const real = chrome.tabs.query.bind(chrome.tabs);
+        chrome.tabs.query = async () => (await real({})).filter((t) => t.url === url);
+        window.close = () => {};
+      }, page.url());
+      await popup.goto(`chrome-extension://${new URL(h.worker.url()).host}/popup/popup.html`);
+      await popup.locator('.errs li').first().waitFor({ timeout: 8000 });
+      assert.strictEqual(await popup.locator('.errs li').count(), 12);
+      const row = popup.locator('.errs li', { hasText: 'Mobile number' });
+      await row.locator('.err').click();
+      assert.match(await row.locator('.detail').innerText(), /Add 5 more numbers/);
+      if (process.env.SHOT) await popup.screenshot({ path: process.env.SHOT + '/errors.png' });
+      await row.getByRole('button', { name: /Show this box/ }).click();
+      await page.locator('formguard-root .tip:not(.closed)', { hasText: 'Mobile number' }).waitFor({ timeout: 3000 });
+      if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/page.png' });
+      await popup.locator('#tab-chat').click();
+      await popup.locator('.chat input').fill('What is IFSC?');
+      await popup.locator('.chat form button').click();
+      assert.match(await popup.locator('.msg').last().innerText(), /IFSC/);
+      if (process.env.SHOT) await popup.screenshot({ path: process.env.SHOT + '/chat.png' });
+    } finally { await popup.close(); }
+  });
+});
+
+test('AI chatbot: nothing is sent while it is off; when on it answers, and falls back if the server is down', { timeout: 60000 }, async () => {
+  const got = [];
+  const server = require('node:http').createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; }).on('end', () => {
+      got.push({ url: req.url, body });
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ ok: true, answer: 'Hello from the AI' }));
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const serverUrl = `http://127.0.0.1:${server.address().port}/explain`;
+  const popup = await h.context.newPage();
+  const ask = async (q) => {
+    const before = await popup.locator('.msg').count();
+    await popup.locator('.chat input').fill(q);
+    await popup.locator('.chat form button').click();
+    await popup.waitForFunction((n) => document.querySelectorAll('.msg').length > n && !document.querySelector('.msg.wait'), before);
+    await popup.waitForTimeout(200);
+    return popup.locator('.msg').last().innerText();
+  };
+  try {
+    await h.setSettings({ serverUrl, aiChat: false });
+    await popup.goto(`chrome-extension://${new URL(h.worker.url()).host}/popup/popup.html`);
+    await popup.locator('#tab-chat').click();
+    assert.match(await ask('What is IFSC?'), /IFSC/);
+    assert.strictEqual(got.length, 0);
+
+    await popup.locator('#gear').click();
+    await popup.locator('#aiChat').check();
+    await popup.locator('#gear').click();
+    await popup.waitForTimeout(400);
+    assert.match(await popup.locator('#privacyLine').innerText(), /AI chatbot is ON/);
+    assert.match(await ask('Is 9876543210 a good number?'), /Hello from the AI/);
+    assert.strictEqual(got[0].url, '/chat');
+    assert.doesNotMatch(got[0].body, /9876543210/);
+    const { auditLog } = await h.getStorage('auditLog');
+    assert.ok(auditLog.some((e) => e.kind === 'sent' && /chat question/.test(e.detail)), 'sending is recorded');
+    if (process.env.SHOT) await popup.screenshot({ path: process.env.SHOT + '/aichat.png', fullPage: true });
+
+    server.closeAllConnections(); await new Promise((r) => server.close(r));
+    const offline = await ask('What is IFSC?');
+    assert.match(offline, /not running/);
+    assert.match(offline, /11 characters/);
+  } finally {
+    await h.setSettings({ aiChat: false, serverUrl: 'http://localhost:3000/explain' });
+    await popup.close();
+    server.close();
+  }
 });

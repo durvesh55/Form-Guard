@@ -101,7 +101,7 @@
     let w, h, index;
     if (m) { w = +m[1]; h = +m[2]; index = m.index; }
     else {
-      if (!/\b(px|pixels?|dimensions?|resolution)\b/i.test(text)) return null;
+      if (!/\b(px|pixels?|dimensions?|resolution)\b|पिक्से?ल/i.test(text)) return null;
       m = /(\d{2,4})\s*(?:x|×|\*|by)\s*(\d{2,4})\s*(?:px|pixels?)?/i.exec(text);
       if (!m) return null;
       w = +m[1]; h = +m[2]; index = m.index;

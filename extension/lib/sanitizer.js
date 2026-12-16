@@ -32,7 +32,7 @@
    * @param {string} text
    * @returns {{ clean: string, removed: Array<{type: string, count: number}> }}
    */
-  function sanitizeText(text) {
+  function sanitizeText(text, max = 300) {
     if (typeof text !== 'string' || !text) return { clean: '', removed: [] };
     let clean = text;
     const removed = [];
@@ -41,7 +41,7 @@
       clean = clean.replace(re, () => { count++; return `[${name.toUpperCase()} REMOVED]`; });
       if (count) removed.push({ type: name, count });
     }
-    return { clean: clean.slice(0, 300), removed };
+    return { clean: clean.slice(0, max), removed };
   }
 
   /**
@@ -61,7 +61,30 @@
     return { payload, removed: [...label.removed, ...errorText.removed] };
   }
 
-  const api = { sanitizeText, buildSafePayload, PII_PATTERNS };
+  /**
+   * The ONLY thing the optional AI chatbot may send: the question, the last few chat messages and the
+   * names + advice of the boxes with problems. ID numbers, emails, phone numbers etc. are removed.
+   */
+  function buildChatPayload(raw) {
+    const removed = [];
+    const clean = (v, max) => { const r = sanitizeText(String(v || ''), max); removed.push(...r.removed); return r.clean.trim(); };
+    // The user's own quotes ('How do I fill "First Name"?') are not a site echoing a typed value: keep the words.
+    const said = (v) => clean(String(v || '').replace(/["“”]/g, ''), 1000);
+    const list = (v) => (Array.isArray(v) ? v : []);
+    const history = list(raw.history).slice(-6)
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
+      .map((m) => ({ role: m.role, text: said(m.text) })).filter((m) => m.text);
+    while (history.length && history[0].role !== 'user') history.shift();
+    const payload = {
+      question: said(raw.question),
+      lang: raw.lang === 'hi' ? 'hi' : 'en',
+      history,
+      errors: list(raw.errors).slice(0, 20).map((e) => ({ box: clean(e && e.box), problem: clean(e && e.problem), advice: clean(e && e.advice) })),
+    };
+    return { payload, removed };
+  }
+
+  const api = { sanitizeText, buildSafePayload, buildChatPayload, PII_PATTERNS };
   root.FormGuard = root.FormGuard || {};
   root.FormGuard.Sanitizer = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Scholarship Portal · FormGuard demo</title>
+<style>
+  :root { --navy: #1d3557; --blue: #2563eb; --red: #d1242f; --green: #1a7f37; --line: #cfd6df; --muted: #5b6573; --bg: #eef2f6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: #1f2328; font: 15px/1.5 system-ui, "Segoe UI", "Nirmala UI", sans-serif; }
+  header { background: var(--navy); color: #fff; }
+  .bar { max-width: 720px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
+  .logo { width: 42px; height: 42px; border-radius: 50%; background: #fff; color: var(--navy); display: grid; place-items: center; font-size: 22px; flex: none; }
+  .bar h1 { font-size: 19px; margin: 0; line-height: 1.25; }
+  .bar small { opacity: .85; font-size: 13px; }
+  .lang { margin-left: auto; display: flex; border: 1px solid rgba(255,255,255,.55); border-radius: 6px; overflow: hidden; flex: none; }
+  .lang button { background: none; border: 0; color: #fff; padding: 6px 12px; font: inherit; cursor: pointer; }
+  .lang button[aria-pressed="true"] { background: #fff; color: var(--navy); font-weight: 600; }
+  .strip { background: #fff4d6; color: #6b4e00; text-align: center; font-size: 13px; padding: 6px 12px; }
+  main { max-width: 720px; margin: 20px auto 140px; padding: 0 20px; }
+  .steps { display: flex; gap: 8px; margin-bottom: 16px; }
+  .steps button { flex: 1; padding: 10px 8px; border: 1px solid var(--line); background: #fff; border-radius: 8px; font: inherit; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .steps button[aria-current="step"] { border-color: var(--blue); color: var(--blue); box-shadow: inset 0 -3px 0 var(--blue); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px 28px 28px; }
+  .card h2 { margin: 0 0 2px; font-size: 20px; }
+  .card > p, form > p { margin: 0 0 22px; color: var(--muted); }
+  .field { margin-bottom: 46px; }            /* room for FormGuard's note under each box */
+  .labelrow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  label { font-weight: 600; }
+  .req { color: var(--red); }
+  .hint { font-size: 13px; color: var(--muted); }
+  .error-msg { color: var(--red); font-size: 13px; font-weight: 600; text-align: right; }
+  input[type=text], input[type=password] { width: 100%; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  input.is-error { border: 2px solid #e5534b; }
+  input[type=file] { display: none; }
+  .upload { display: inline-flex; gap: 8px; margin-top: 6px; padding: 10px 16px; border: 1px dashed #8a99ad; border-radius: 8px; background: #f7f9fc; font-weight: 600; cursor: pointer; }
+  .primary { background: var(--blue); color: #fff; border: 0; border-radius: 8px; padding: 11px 22px; font: inherit; font-weight: 600; cursor: pointer; }
+  .ok { color: var(--green); font-weight: 600; margin-top: 12px; }
+  .alert-error { background: #fde7ea; color: #9b0d1e; border: 1px solid #f4b6bf; padding: 12px 14px; border-radius: 8px; margin-bottom: 22px; font-weight: 600; }
+  #presenter { position: fixed; right: 16px; bottom: 16px; z-index: 10; width: 250px; background: #1f2328; color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  #presenter summary { cursor: pointer; font-weight: 600; }
+  #presenter summary span { font-weight: 400; opacity: .7; }
+  #presenter button { display: block; width: 100%; margin-top: 6px; padding: 7px 10px; text-align: left; border: 1px solid #444c56; background: #2d333b; color: #fff; border-radius: 6px; font: inherit; cursor: pointer; }
+  #presenter button:hover { background: #373e47; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo" aria-hidden="true">🎓</div>
+    <div><h1 data-t="title"></h1><small data-t="sub"></small></div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button>
+    </div>
+  </div>
+  <div class="strip" data-t="strip"></div>
+</header>
+
+<main>
+  <nav class="steps">
+    <button type="button" data-step="1" aria-current="step" data-t="s1"></button>
+    <button type="button" data-step="2" data-t="s2"></button>
+    <button type="button" data-step="3" data-t="s3"></button>
+  </nav>
+
+  <!-- Step 1: typed details. Like many portals, the only message is "Invalid input". -->
+  <section class="card" id="step1">
+    <form id="details" novalidate>
+      <h2 data-t="h1"></h2>
+      <p data-t="p1"></p>
+      <div class="field"><div class="labelrow"><label for="name"><span data-t="name"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
+        <div class="hint" data-t="hName"></div><input type="text" id="name" name="txtName" autocomplete="off"></div>
+      <div class="field"><div class="labelrow"><label for="mobile"><span data-t="mobile"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
+        <div class="hint" data-t="hMobile"></div><input type="text" id="mobile" name="txtMobile" autocomplete="off"></div>
+      <div class="field"><div class="labelrow"><label for="email"><span data-t="email"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
+        <div class="hint" data-t="hEmail"></div><input type="text" id="email" name="txtEmail" autocomplete="off"></div>
+      <div class="field"><div class="labelrow"><label for="aadhaar"><span data-t="aadhaar"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
+        <div class="hint" data-t="hAadhaar"></div><input type="text" id="aadhaar" name="txtUid" autocomplete="off"></div>
+      <div class="field"><div class="labelrow"><label for="pin"><span data-t="pin"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
+        <div class="hint" data-t="hPin"></div><input type="text" id="pin" name="txtPin" autocomplete="off"></div>
+      <div class="field"><div class="labelrow"><label for="ifsc"><span data-t="ifsc"></span> <span class="req">*</span></label><span class="error-msg"></span></div>
+        <div class="hint" data-t="hIfsc"></div><input type="text" id="ifsc" name="txtIfsc" autocomplete="off"></div>
+      <button type="submit" class="primary" id="save" data-t="save"></button>
+      <div class="ok" id="savedMsg" hidden data-t="saved"></div>
+    </form>
+  </section>
+
+  <!-- Step 2: photo and signature with strict limits, the most common reason applications get stuck. -->
+  <section class="card" id="step2" hidden>
+    <form id="docs" novalidate>
+      <h2 data-t="h2"></h2>
+      <p data-t="p2"></p>
+      <div class="field"><div class="labelrow"><span style="font-weight:600"><span data-t="photo"></span> <span class="req">*</span></span><span class="error-msg" id="photoErr"></span></div>
+        <div class="hint" data-t="hPhoto"></div>
+        <label for="photo" class="upload" data-t="pick"></label><input type="file" id="photo" name="photo" accept=".jpg,.jpeg"></div>
+      <div class="field"><div class="labelrow"><span style="font-weight:600"><span data-t="sign"></span> <span class="req">*</span></span><span class="error-msg" id="signErr"></span></div>
+        <div class="hint" data-t="hSign"></div>
+        <label for="sign" class="upload" data-t="pick"></label><input type="file" id="sign" name="signature" accept="image/jpeg,image/png"></div>
+      <button type="submit" class="primary" id="upload" data-t="upload"></button>
+      <div class="ok" id="uploadedMsg" hidden data-t="uploaded"></div>
+    </form>
+  </section>
+
+  <!-- Step 3: one red banner for the whole form, like many login pages. -->
+  <section class="card" id="step3" hidden>
+    <form id="login" novalidate>
+      <h2 data-t="h3"></h2>
+      <p data-t="p3"></p>
+      <div class="alert-error" id="banner" hidden data-t="banner"></div>
+      <div class="field"><div class="labelrow"><label for="user" data-t="user"></label><span class="error-msg"></span></div><input type="text" id="user" name="userId" autocomplete="off"></div>
+      <div class="field"><div class="labelrow"><label for="pass" data-t="pass"></label><span class="error-msg"></span></div><input type="password" id="pass" name="password" autocomplete="off"></div>
+      <button type="submit" class="primary" id="loginBtn" data-t="login"></button>
+    </form>
+  </section>
+</main>
+
+<!-- For the person giving the demo. Not part of the pretend website. -->
+<aside id="presenter">
+  <details open>
+    <summary>🎤 Presenter tools <span>(not part of the site)</span></summary>
+    <button type="button" id="fillMistakes">1. Fill in common mistakes</button>
+    <button type="button" id="samplePhoto">2. Choose a wrong-size photo</button>
+    <button type="button" id="sampleSign">3. Choose a too-big signature</button>
+    <button type="button" id="fillLogin">4. Try a wrong password</button>
+    <button type="button" id="reset">↺ Start again</button>
+  </details>
+</aside>
+
+<script>
+const TEXT = {
+  en: {
+    title: 'Demo Scholarship Portal', sub: 'Apply for the 2026 merit scholarship',
+    strip: 'A practice website for demonstrating FormGuard. Not a real government site: do not enter real details.',
+    s1: '1. Applicant details', s2: '2. Upload documents', s3: '3. Check status',
+    h1: 'Applicant details', p1: 'Fill in your details exactly as on your Aadhaar card.',
+    name: 'Full name', mobile: 'Mobile number', email: 'Email ID', aadhaar: 'Aadhaar number', pin: 'PIN code', ifsc: 'Bank IFSC code',
+    hName: 'As written on your Aadhaar card', hMobile: 'We will send an OTP to this number', hEmail: 'Your receipt will be sent here',
+    hAadhaar: 'The number on your Aadhaar card', hPin: 'PIN code of your address', hIfsc: 'Printed on your cheque book or passbook',
+    save: 'Save and continue', saved: '✓ Details saved. Go to step 2.',
+    h2: 'Upload documents', p2: 'Upload a recent photograph and your signature.',
+    photo: 'Photograph', hPhoto: 'JPG only · 200 × 230 pixels · max 50 KB', pick: '📤 Choose file',
+    sign: 'Signature', hSign: 'JPG or PNG · max 20 KB',
+    upload: 'Upload documents', uploaded: '✓ Documents uploaded.',
+    h3: 'Check application status', p3: 'Log in with the User ID you created when you registered.',
+    user: 'User ID', pass: 'Password', login: 'Log in',
+    banner: 'Incorrect User ID or Password. You have 2 attempts remaining.',
+    req: 'Required', bad: 'Invalid input', fileSize: 'File size exceeds limit', fileType: 'Invalid file format', fileDims: 'Invalid photo dimensions',
+  },
+  hi: {
+    title: 'डेमो छात्रवृत्ति पोर्टल', sub: '2026 मेरिट छात्रवृत्ति के लिए आवेदन',
+    strip: 'FormGuard दिखाने के लिए अभ्यास वेबसाइट। यह असली सरकारी साइट नहीं है: असली जानकारी न डालें।',
+    s1: '1. आवेदक का विवरण', s2: '2. दस्तावेज़ अपलोड', s3: '3. स्थिति देखें',
+    h1: 'आवेदक का विवरण', p1: 'अपना विवरण ठीक वैसे ही भरें जैसा आधार कार्ड पर है।',
+    name: 'पूरा नाम', mobile: 'मोबाइल नंबर', email: 'ईमेल आईडी', aadhaar: 'आधार संख्या', pin: 'पिन कोड', ifsc: 'बैंक IFSC कोड',
+    hName: 'जैसा आधार कार्ड पर लिखा है', hMobile: 'इस नंबर पर OTP भेजा जाएगा', hEmail: 'आवेदन की रसीद यहाँ आएगी',
+    hAadhaar: 'आधार कार्ड पर लिखी संख्या', hPin: 'आपके पते का पिन कोड', hIfsc: 'चेक बुक या पासबुक पर छपा होता है',
+    save: 'सहेजें और आगे बढ़ें', saved: '✓ विवरण सहेज लिया गया। चरण 2 पर जाएँ।',
+    h2: 'दस्तावेज़ अपलोड करें', p2: 'हाल की फ़ोटो और अपने हस्ताक्षर अपलोड करें।',
+    photo: 'फ़ोटो', hPhoto: 'सिर्फ़ JPG · 200 × 230 पिक्सल · ज़्यादा से ज़्यादा 50 KB', pick: '📤 फ़ाइल चुनें',
+    sign: 'हस्ताक्षर', hSign: 'JPG या PNG · ज़्यादा से ज़्यादा 20 KB',
+    upload: 'दस्तावेज़ अपलोड करें', uploaded: '✓ दस्तावेज़ अपलोड हो गए।',
+    h3: 'आवेदन की स्थिति देखें', p3: 'पंजीकरण के समय बनाई गई यूज़र आईडी से लॉगिन करें।',
+    user: 'यूज़र आईडी', pass: 'पासवर्ड', login: 'लॉगिन',
+    banner: 'गलत यूज़र आईडी या पासवर्ड। आपके पास 2 प्रयास बाकी हैं।',
+    req: 'आवश्यक', bad: 'अमान्य प्रविष्टि', fileSize: 'फ़ाइल का आकार सीमा से अधिक है', fileType: 'अमान्य फ़ाइल प्रारूप', fileDims: 'फ़ोटो का नाप गलत है',
+  },
+};
+let lang = 'en';
+const $ = (id) => document.getElementById(id);
+const t = (k) => TEXT[lang][k];
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t(n.dataset.t); });
+  document.querySelectorAll('.error-msg').forEach((n) => { n.textContent = n.dataset.err ? t(n.dataset.err) : ''; });
+  document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+}
+document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; applyLang(); }));
+
+function showStep(n) {
+  for (const i of [1, 2, 3]) $('step' + i).hidden = i !== n;
+  document.querySelectorAll('.steps button').forEach((b) => {
+    if (+b.dataset.step === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+}
+document.querySelectorAll('.steps button').forEach((b) => b.addEventListener('click', () => showStep(+b.dataset.step)));
+
+/** The site's own error: a red border and a short message. */
+function setError(input, key, msgEl) {
+  const msg = msgEl || input.closest('.field').querySelector('.error-msg');
+  msg.dataset.err = key || '';
+  msg.textContent = key ? t(key) : '';
+  if (input.type !== 'file') input.classList.toggle('is-error', !!key);
+}
+
+// ---------- step 1: the site checks, and only ever says "Invalid input" ----------
+const CHECKS = {
+  name: (v) => /^[A-Za-z ]+$/.test(v),
+  mobile: (v) => /^[6-9]\d{9}$/.test(v),
+  email: (v) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v),
+  aadhaar: (v) => /^[2-9]\d{11}$/.test(v),
+  pin: (v) => /^[1-9]\d{5}$/.test(v),
+  ifsc: (v) => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(v),
+};
+function check(id) {
+  const v = $(id).value.trim();
+  const key = !v ? 'req' : CHECKS[id](v) ? '' : 'bad';
+  setError($(id), key);
+  return !key;
+}
+$('details').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const ok = Object.keys(CHECKS).map(check).every(Boolean);
+  $('savedMsg').hidden = !ok;
+});
+// once the site has complained about a box, it checks it again when the person leaves it
+for (const id of Object.keys(CHECKS)) {
+  $(id).addEventListener('change', () => { if ($(id).classList.contains('is-error')) check(id); });
+}
+
+// ---------- step 2: photo and signature ----------
+async function checkFile(input, errEl, maxKB, size) {
+  const f = input.files[0];
+  if (!f) return setError(input, 'req', errEl);
+  if (!/\.(jpe?g|png)$/i.test(f.name) || (input.id === 'photo' && !/\.jpe?g$/i.test(f.name))) return setError(input, 'fileType', errEl);
+  if (size) {
+    const b = await createImageBitmap(f);
+    const bad = b.width !== size[0] || b.height !== size[1];
+    b.close();
+    if (bad) return setError(input, 'fileDims', errEl);
+  }
+  if (f.size > maxKB * 1024) return setError(input, 'fileSize', errEl);
+  setError(input, '', errEl);
+}
+const checkPhoto = () => checkFile($('photo'), $('photoErr'), 50, [200, 230]);
+const checkSign = () => checkFile($('sign'), $('signErr'), 20);
+$('photo').addEventListener('change', checkPhoto);
+$('sign').addEventListener('change', checkSign);
+$('docs').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await Promise.all([checkPhoto(), checkSign()]);
+  $('uploadedMsg').hidden = !!($('photoErr').dataset.err || $('signErr').dataset.err);
+});
+
+// ---------- step 3: one banner for the whole login form ----------
+$('login').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const missing = ['user', 'pass'].filter((id) => { const empty = !$(id).value; setError($(id), empty ? 'req' : ''); return empty; });
+  $('banner').hidden = missing.length > 0;
+});
+
+// ---------- presenter tools ----------
+const set = (id, v) => { $(id).value = v; };
+$('fillMistakes').addEventListener('click', () => {
+  showStep(1);
+  set('name', 'R@hul Kumar');            // a symbol in the name
+  set('mobile', '+91 98765 4321');       // +91 typed, and one number short
+  set('email', 'rahul.gmail.com');       // no @
+  set('aadhaar', '2345 6789 012');       // spaces, and one number short
+  set('pin', '41100');                   // 5 numbers instead of 6
+  set('ifsc', 'SBIN001234');             // 10 characters instead of 11
+});
+
+/** A colourful, noisy picture: noise is hard to compress, so it behaves like a real photo. */
+async function makeImage(w, h, quality, name) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, '#3b82f6'); g.addColorStop(1, '#f59e0b');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const img = ctx.getImageData(0, 0, w, h);
+  for (let i = 0; i < img.data.length; i += 4) { const n = (Math.random() - 0.5) * 90; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; }
+  ctx.putImageData(img, 0, 0);
+  ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(w / 10)}px sans-serif`;
+  ctx.fillText('SAMPLE', w * 0.1, h * 0.6);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', quality));
+  return new File([blob], name, { type: 'image/jpeg' });
+}
+function putFile(input, file) {
+  const dt = new DataTransfer();
+  if (file) dt.items.add(file);
+  input.files = dt.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+$('samplePhoto').addEventListener('click', async () => { showStep(2); putFile($('photo'), await makeImage(900, 500, 0.9, 'my_photo.jpg')); });
+$('sampleSign').addEventListener('click', async () => { showStep(2); putFile($('sign'), await makeImage(900, 300, 0.95, 'signature.jpg')); });
+$('fillLogin').addEventListener('click', () => {
+  showStep(3);
+  set('user', 'rahul_k2001'); set('pass', 'Rahul@123');
+  $('loginBtn').click();
+});
+$('reset').addEventListener('click', () => {
+  for (const id of [...Object.keys(CHECKS), 'user', 'pass']) { set(id, ''); setError($(id), ''); }
+  for (const [id, err] of [['photo', 'photoErr'], ['sign', 'signErr']]) { putFile($(id), null); setError($(id), '', $(err)); }
+  for (const id of ['savedMsg', 'uploadedMsg', 'banner']) $(id).hidden = true;
+  showStep(1);
+});
+
+applyLang();
+</script>
+</body>
+</html>

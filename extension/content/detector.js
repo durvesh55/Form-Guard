@@ -27,7 +27,7 @@
   let settings = { ...DEFAULTS };
 
   const touched = new WeakSet();   // fields the user has interacted with
-  const state = new WeakMap();     // field -> { editing, dismissedSig, aiSig }
+  const state = new WeakMap();     // field -> { aiSig, aiResult }
   const aiCache = new Map();       // safe-payload JSON -> explanation
   const loggedKeys = new Set();    // avoid flooding the audit log
   const reportedUnknown = new Set();
@@ -97,7 +97,7 @@
   }
 
   /** Collect SAFE context. Only the LENGTH of the value is read — never the value. */
-  function buildContext(el, errorText) {
+  function buildContext(el, errorText, group) {
     const tag = el.tagName;
     const type = tag === 'SELECT' ? 'select' : tag === 'TEXTAREA' ? 'textarea' : (el.getAttribute('type') || 'text').toLowerCase();
     const v = el.validity || {};
@@ -115,7 +115,11 @@
       required: el.required || el.getAttribute('aria-required') === 'true',
       autocomplete: el.getAttribute('autocomplete') || '',
       errorText,
-      valueLength: isTextLike ? String(el.value || '').length : 0, // LENGTH ONLY
+      // LENGTH ONLY. For tick boxes: 1 if any option of the question is ticked
+      valueLength: isTextLike ? String(el.value || '').length : (group && group.some((n) => n.checked) ? 1 : 0),
+      options: group ? group.length : 0,
+      // Starts with "+91"? Only this yes/no is kept, so the two extra digits are not counted as the number.
+      countryCode: isTextLike && /^\s*\+\s*91/.test(String(el.value || '')),
       // Count of digit characters — still just a number, the value itself is never kept or sent.
       digitCount: isTextLike ? String(el.value || '').replace(/\D/g, '').length : 0,
       validity: {
@@ -135,6 +139,7 @@
 
     let errors = 0, visible = 0;
     const fields = allFields();
+    const asked = new Set(); // first option of each tick-box question that already has a suggestion
     for (let i = 0; i < fields.length && i < 400; i++) {
       const el = fields[i];
       const t0 = performance.now();
@@ -148,21 +153,22 @@
         continue;
       }
 
-      const det = detectError(el);
+      const group = el.type === 'checkbox' || el.type === 'radio' ? Dom.groupOf(el) : null;
+      // one suggestion per question, not one under every option
+      const det = group && asked.has(group[0]) ? null : detectError(el);
       const st = getState(el);
       if (!det) { if (Tooltip.isShown(el)) Tooltip.hide(el); continue; }
       errors++;
+      if (group) asked.add(group[0]);
 
-      const ctx = buildContext(el, det.errorText);
+      const ctx = buildContext(el, det.errorText, group);
       if (det.formLevel) ctx.formLevel = true;
       ctx.lang = settings.lang;   // wording language only — never part of the AI payload (sanitiser whitelist)
       const sig = JSON.stringify([det.reasons, det.errorText, ctx.valueLength, ctx.digitCount, ctx.validity, ctx.lang]);
-      if (st.dismissedSig === sig) continue;                        // user closed it
-      if (st.editing && document.activeElement === el) continue;    // user is fixing it right now
 
       const s = RuleEngine.explain(ctx);
       if (st.aiSig === sig && st.aiResult) applyAI(s, st.aiResult);
-      Tooltip.show(el, s, { signature: sig + (st.aiResult ? ':ai' : ''), compact: !!det.formLevel, onDismiss: () => { st.dismissedSig = sig; } });
+      Tooltip.show(el, s, { signature: sig + (st.aiResult ? ':ai' : ''), group });
 
       audit({
         kind: 'read', field: ctx.label || ctx.nameAttr || ctx.type, ruleId: s.ruleId || s.source,
@@ -171,8 +177,9 @@
       });
 
       if (s.needsAI) reportUnknown(ctx);
-      if (s.needsAI && settings.aiEnabled && st.aiSig !== sig) requestAI(el, ctx, sig, s);
+      if (s.needsAI && settings.aiEnabled && st.aiSig !== sig) requestAI(el, ctx, sig, s, group);
     }
+    Tooltip.reposition();   // the site's own messages may have moved the boxes
     reportStatus(errors, visible);
   }
 
@@ -210,7 +217,7 @@
   }
 
   /** Optional AI fallback — only sanitised metadata goes to the background. */
-  async function requestAI(el, ctx, sig, localSuggestion) {
+  async function requestAI(el, ctx, sig, localSuggestion, group) {
     const st = getState(el);
     st.aiSig = sig; st.aiResult = null;
     const { payload } = Sanitizer.buildSafePayload(ctx);
@@ -224,7 +231,7 @@
     }
     if (!el.isConnected || st.aiSig !== sig) return;
     st.aiResult = { summary: explanation, source: 'ai:server' };
-    Tooltip.show(el, applyAI({ ...localSuggestion }, st.aiResult), { signature: sig + ':ai', onDismiss: () => { st.dismissedSig = sig; } });
+    Tooltip.show(el, applyAI({ ...localSuggestion }, st.aiResult), { signature: sig + ':ai', group });
   }
 
   /** Put the AI explanation in the big "main" line of the card (the simple card only shows `lines`). */
@@ -257,7 +264,8 @@
 
   /**
    * The part of the page a button belongs to: its <form>, or (many portals have no <form>) the nearest
-   * container that holds fields. Marking the WHOLE page would show errors on unrelated forms.
+   * container that holds fields. The search stops at the edge of the button's own section of the page:
+   * marking the WHOLE page would show errors on unrelated forms. Returns null when there is nothing to mark.
    */
   function formScope(btn) {
     const form = btn.closest('form');
@@ -265,8 +273,9 @@
     let c = btn.parentElement;
     for (let depth = 0; c && depth < 8; depth++, c = c.parentElement) {
       if (c.querySelector(Dom.FIELD_SELECTOR)) return c;
+      if (c.matches('section, article, dialog, nav, header, main, body')) break;
     }
-    return document;
+    return null;
   }
 
   function markFormTouched(root) {
@@ -279,13 +288,11 @@
       const t = realTarget(e);
       if (!isField(t)) return;
       Tooltip.hideHint(t);
-      touched.add(t); getState(t).editing = false; scheduleScan();
+      touched.add(t); scheduleScan();
     },
     input: (e) => {
       const t = realTarget(e);
       if (!isField(t) || t.type === 'file') return;
-      getState(t).editing = true;      // dismiss while the user fixes it
-      Tooltip.hide(t);
       showLive(t);
       scheduleScan(400);
     },
@@ -305,11 +312,13 @@
     visibilitychange: () => { if (IS_TOP && document.visibilityState === 'visible') send({ type: 'SITE_ENTER', host: location.hostname }); },
     submit: (e) => { markFormTouched(e.target); scheduleScan(50); setTimeout(() => scheduleScan(50), 600); },
     click: (e) => {
+      if (Tooltip.isOurNode(e.target)) return; // FormGuard's own buttons are not the site's
       // Custom-validation sites often validate on a plain <button> click (no <form> submit)
       const t = realTarget(e);
       const btn = t && t.closest && t.closest('button, input[type=submit], input[type=button], [role=button], a.btn');
       if (!btn) return;
-      markFormTouched(formScope(btn));
+      const scope = formScope(btn);
+      if (scope) markFormTouched(scope);
       scheduleScan(100); setTimeout(() => scheduleScan(50), 700);
     },
   };
@@ -377,6 +386,8 @@
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (!msg) return;
     if (msg.type === 'PING') reply({ active: true, errors: Math.max(0, lastStatus ? +lastStatus.split(':')[0] : 0), fields: visibleFieldCount(), tooltips: Tooltip.count() });
+    if (msg.type === 'LIST') reply(Tooltip.list());
+    if (msg.type === 'JUMP') reply(Tooltip.jump(msg.id));
     if (msg.type === 'RESCAN') { markFormTouched(); lastStatus = ''; scan(); reply({ errors: lastStatus ? +lastStatus.split(':')[0] : 0, fields: visibleFieldCount() }); }
   });
 })();

@@ -11,7 +11,7 @@
  */
 importScripts('lib/sanitizer.js', 'lib/auditLog.js');
 
-const DEFAULTS = { enabled: true, tooltips: true, aiEnabled: false, lang: 'en', autoClear: true, liveHint: true, textSize: 'normal', contrast: false, serverUrl: 'http://localhost:3000/explain' };
+const DEFAULTS = { enabled: true, tooltips: true, aiEnabled: false, aiChat: false, lang: 'en', autoClear: true, liveHint: true, textSize: 'normal', contrast: false, serverUrl: 'http://localhost:3000/explain' };
 const CONTENT_FILES = [
   'lib/sanitizer.js', 'lib/rules.js', 'lib/rulesText.js', 'lib/i18n.js', 'lib/regexToEnglish.js', 'lib/ruleEngine.js',
   'content/dom.js', 'content/tooltip.js', 'content/imageResize.js', 'content/fileAssist.js', 'content/detector.js',
@@ -142,6 +142,35 @@ async function explainWithAI(rawPayload, host) {
   } finally { clearTimeout(timer); }
 }
 
+// ---------------- 3b. optional AI chatbot (its own switch, OFF by default) -----------------
+async function chatWithAI(raw, host) {
+  const s = await chrome.storage.local.get(DEFAULTS);
+  if (!s.aiChat) return { ok: false, reason: 'disabled' };
+  let url;
+  try { url = new URL('chat', s.serverUrl); if (!/^https?:$/.test(url.protocol)) throw new Error(); }
+  catch (e) { return { ok: false, reason: 'error' }; }
+  const { payload, removed } = FormGuard.Sanitizer.buildChatPayload(raw || {});
+  const body = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(body).length;
+  // the log says that a question was sent and how big it was, but does not keep the question
+  const log = (detail) => appendAudit({ kind: 'sent', host, field: 'AI chatbot', bytes, removed, detail });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 28000);   // Chrome stops a worker whose fetch takes over 30 s
+  try {
+    const res = await fetch(url.href, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+      credentials: 'omit', cache: 'no-store', signal: ctrl.signal,
+    });
+    log(`Sent ${bytes} bytes (a chat question) to ${url.host} (HTTP ${res.status}).`);
+    const data = await res.json();
+    if (data.ok && typeof data.answer === 'string') return { ok: true, answer: data.answer.slice(0, 3000) };
+    return { ok: false, reason: data.reason || 'error' };
+  } catch (e) {
+    log(`Tried to send ${bytes} bytes (a chat question) to ${url.host} but it failed (${e.name}).`);
+    return { ok: false, reason: e.name === 'TypeError' ? 'offline' : 'error' };
+  } finally { clearTimeout(timer); }
+}
+
 // ---------------- message router ---------------------------------------------------------
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg || !msg.type) return;
@@ -151,6 +180,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg.type === 'FRAME_RESET' && sender.tab && sender.frameId === 0) { resetTab(sender.tab.id); return; }
   if (msg.type === 'TAB_STATUS' && typeof msg.tabId === 'number') { statusQueue.then(() => tabStatus(msg.tabId)).then(reply, () => reply(null)); return true; }
   if (msg.type === 'UNKNOWN_FIELD' && msg.field && typeof msg.host === 'string') { addUnknownField(msg.host, msg.field); return; }
+  if (msg.type === 'AI_CHAT') {
+    if (sender.tab && !String(sender.url).startsWith(chrome.runtime.getURL(''))) return; // the popup only, never a web page
+    chatWithAI(msg.payload, msg.host).then(reply);
+    return true;
+  }
   if (msg.type === 'AI_EXPLAIN') {
     explainWithAI(msg.payload, msg.host).then(reply);
     return true; // keep the channel open for the async reply

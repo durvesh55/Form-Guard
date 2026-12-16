@@ -27,7 +27,7 @@
 
 ## How this is checked
 
-- **Automated, in a real browser:** `cd e2e && npm test` loads the extension into Chromium and runs 14 checks against `test/test-form.html` (sections A–H), including the zero-network-requests check.
+- **Automated, in a real browser:** `cd e2e && npm test` loads the extension into Chromium and runs 16 checks against `test/test-form.html` (sections A–I), including the zero-network-requests check.
 - **Compatibility sweep on real portals:** `cd e2e && npm run sweep`. It opens each site in `e2e/sites.json` with the extension, presses the first submit-like button on empty fields, and records what FormGuard found. Results below are regenerated each run.
 
 > The sweep is a **first screening, not a guarantee**. It runs in a headless robot browser on public pre-login pages. Sites that block robots, show a captcha or need a real login will show "no form found" even if FormGuard would work for a real person. Confirm important portals by hand.

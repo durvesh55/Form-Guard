@@ -30,6 +30,7 @@
   /** "txtPinCode" / "pin_code" / "PIN-Code" -> "txt pin code" */
   function normalise(s) {
     return String(s || '')
+      .normalize('NFD').replace(/\u093C/g, '')   // Hindi: "फ़ोन" and "फोन" are the same word
       .replace(/([a-z])([A-Z])/g, '$1 $2')
       .replace(/[_\-.[\]:*]+/g, ' ')
       .replace(/\s+/g, ' ')
@@ -39,6 +40,10 @@
 
   function hasWord(haystack, keyword) {
     if (!haystack) return false;
+    if (/\p{Script=Devanagari}/u.test(keyword)) {
+      // whole words only: a Hindi vowel sign belongs to the word, so it is not a boundary
+      return new RegExp(`(^|[^\\p{L}\\p{M}])${normalise(keyword)}([^\\p{L}\\p{M}]|$)`, 'u').test(haystack);
+    }
     const esc = keyword.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
     return new RegExp(`(^|[^a-z])${esc}([^a-z]|$)`).test(haystack);
   }
@@ -84,6 +89,12 @@
   function findRule(ctx) {
     return pickRule(ctx, true) || pickRule(ctx, false);
   }
+
+  const TOPICS = [
+    [/reach|impact/i, 'tipImpact'], [/motivat|why (do|are|would) you|why this/i, 'tipWhy'], [/deadline/i, 'tipDeadline'],
+    [/conference/i, 'tipEvents'], [/about yourself|introduce yourself|cover letter/i, 'tipAbout'],
+    [/experience/i, 'tipExperience'], [/describe.*project|your project/i, 'tipProject'],
+  ];
 
   const VAGUE = /^(invalid|error|wrong|incorrect|not valid|please check|invalid input|invalid value|invalid format|field is invalid)\b/i;
   const truncate = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
@@ -139,22 +150,33 @@
   function explainFormError(ctx, lang) {
     const T = (k, p) => I18N.t(lang, k, p);
     const e = String(ctx.errorText || '');
-    const signIn = /(user ?name|user ?id|password|login|log in|sign ?in|credential)/i.test(e);
-    const rejected = /(incorrect|invalid|wrong|not match|mismatch)/i.test(e) && signIn;
+    const signIn = /(user ?name|user ?id|password|login|log in|sign ?in|credential|पासवर्ड|यूज़र|यूजर|लॉगिन)/i.test(e);
+    const rejected = /(incorrect|invalid|wrong|not match|mismatch|गलत|अमान्य)/i.test(e) && signIn;
 
     // what to do, most important first; only the first one is shown big, the rest go to "More help"
     const acts = [];
-    if (/attempts?/i.test(e)) acts.push(T('fsAttempts'));
+    if (/attempts?|प्रयास/i.test(e)) acts.push(T('fsAttempts'));
     if (/captcha/i.test(e)) acts.push(T('fsCaptcha'));
     if (/otp/i.test(e)) acts.push(T('fsOtp'));
     if (/(expired|session)/i.test(e)) acts.push(T('fsExpired'));
     if (/(locked|blocked)/i.test(e)) acts.push(T('fsLocked'));
     if (rejected) acts.push(T('fsCaps'), T('fsRetype'));
+    // The message names no cause ("An error occurred"): say what to fill in the box under it
+    let fill = '';
+    const match = !acts.length && findRule(ctx);
+    const need = match ? ruleText(match.rule, lang).simple : genericSummary(ctx, lang);
+    const box = truncate(ctx.label || '', 40);
+    const typed = !['checkbox', 'radio', 'select', 'select-one', 'file'].includes(ctx.type);
+    if (!acts.length && box && typed) {
+      const empty = !ctx.valueLength;
+      fill = T(empty ? 'fsFillHead' : 'fsCheckHead', { box });
+      acts.push(T(empty ? 'fsFill' : 'fsCheck', { box, need }), T('fsAgain'));
+    }
     if (!acts.length) acts.push(T('fsNone'));
 
     return {
       title: signIn ? T('fsTitleSignIn') : T('fsTitleForm'),
-      headline: signIn ? T('fsHeadSignIn') : T('fsHeadForm'),
+      headline: fill || (signIn ? T('fsHeadSignIn') : T('fsHeadForm')),
       lines: [line('main', rejected ? T('fsMain') : T('fsSays', { text: e.slice(0, 160) })), line('action', acts[0])],
       summary: rejected ? T('fsSays', { text: e.slice(0, 160) }) : '',
       points: dedupe([rejected ? T('fsRejected') : '', ...acts.slice(1)]),
@@ -166,7 +188,7 @@
   // Field types where a "6 of 10" counter makes sense
   const COUNTABLE_TYPES = ['text', 'tel', 'number', 'password', 'search', ''];
   // Rules whose length varies too much for a useful counter (a name can be 3 or 60 letters)
-  const NO_COUNTER = ['name', 'email', 'upi', 'date', 'amount', 'age', 'username', 'confirm-password', 'captcha'];
+  const NO_COUNTER = ['city', 'state', 'country', 'address', 'company', 'college', 'profile-link', 'name', 'email', 'upi', 'date', 'amount', 'age', 'username', 'confirm-password', 'captcha'];
 
   /**
    * Counter shown WHILE the user types (before any error): "Mobile number: 6 of 10 numbers",
@@ -186,7 +208,7 @@
     if (min == null && max == null) return null;
     const len = ctx.valueLength || 0;
     const sep = kind === 'digits' && Number.isFinite(ctx.digitCount) ? Math.max(0, len - ctx.digitCount) : 0;
-    const n = len - sep;                                  // digits only for number fields
+    const n = Math.max(0, len - sep - (rule.id === 'mobile' && ctx.countryCode ? 2 : 0)); // digits only, without "+91"
     const title = ruleText(rule, lang).title;
     const noun = (c) => I18N.noun(lang, kind, c);
     const T = (k, p) => I18N.t(lang, k, { title, n, noun: noun(n), ...p });
@@ -220,13 +242,14 @@
     let confidence = rule ? (match.score >= 6 ? 'high' : 'medium') : patOk ? 'high' : 'low';
 
     // 1. Empty required field
-    if (v.valueMissing || (ctx.required && len === 0)) {
+    const empty = !!(v.valueMissing || (ctx.required && len === 0));
+    if (empty) {
       actions.push(T('requiredAction'));
       headline = T('requiredHead');
     }
 
     // 2. Length (attribute > pattern > rule)
-    if (len > 0 && ctx.type !== 'date' && ctx.type !== 'file' && ctx.type !== 'select') {
+    if (len > 0 && ctx.type !== 'checkbox' && ctx.type !== 'radio' && ctx.type !== 'date' && ctx.type !== 'file' && ctx.type !== 'select') {
       const pick = (a, b, c) => (a != null ? a : b != null ? b : c);
       const patMin = patOk ? pat.minLength : null;
       const patMax = patOk && pat.maxLength !== Infinity ? pat.maxLength : null;
@@ -237,11 +260,14 @@
       // digits, so count digits only — otherwise "8 digits + 1 space" reads as 9 and the hint is off by one.
       let effLen = len, sep = 0;
       if (kind === 'digits' && Number.isFinite(ctx.digitCount) && len > ctx.digitCount) { sep = len - ctx.digitCount; effLen = ctx.digitCount; }
+      const extra91 = !!(rule && rule.id === 'mobile' && ctx.countryCode);
+      if (extra91) { effLen = Math.max(0, effLen - 2); actions.push(T('countryCode')); }
       const fb = lengthSimple(lang, effLen, min, max, kind);
       if (fb && !fb.ok) actions.push(fb.text);
       else if (fb && fb.text) countOk = fb.text;
       if (fb && !fb.ok && !headline) headline = fb.head;
       if (sep > 0) actions.push(T('sep'));
+      if (extra91 && !headline) headline = T('countryHead');
     }
 
     // 3. Native HTML5 validity flags (booleans only — never the value)
@@ -276,10 +302,18 @@
       main = T('patternNeeds', { text: pat.text });
     } else {
       main = genericSummary(ctx, lang);
+      // no rule for this box: name it and repeat its question, so the user knows what is being asked
+      const asked = String(ctx.label || '').replace(/[\s*:]+$/, '');
+      // open questions: say what a good answer contains
+      const topic = TOPICS.find(([re]) => re.test(asked));
+      if (!main && topic) main = T(topic[1]);
+      if (!main && asked) main = T(empty ? 'askFill' : 'askCheck', { asked: truncate(asked, 160) });
+      if (!main && empty) main = T('requiredMain');
       if (!main) { main = T('noInfo'); details.push(T('noInfoPoint')); }
     }
     if (!headline && pat && patOk && lang === 'en') headline = `needs ${pat.text}`;
-    if (!headline) headline = actions[0] || String(main).split(/(?<=[.।])\s/)[0];
+    // a full stop ends the sentence only when it follows a word ("@ # ." is a list of symbols)
+    if (!headline) headline = actions[0] || String(main).split(/(?<=\S[.।])\s/)[0];
 
     // 5. Mention when the site's own message is vague
     if (ctx.errorText && VAGUE.test(ctx.errorText.trim())) {
@@ -289,11 +323,31 @@
     const gen = genericSummary(ctx, lang);
     if (!rule && !pat && gen) { source = 'native'; confidence = 'medium'; }
     // Ask the (optional) AI only when nothing on-device could explain the error
-    const needsAI = !rule && !patOk && !gen;
+    const needsAI = !rule && !patOk && !gen && !empty;
+
+    // "First Name" and "Last Name" must not both be called "Name"
+    const ownName = rule && rule.id === 'name' && ctx.label ? truncate(ctx.label.replace(/[\s*:]+$/, ''), 40) : '';
+    const title = ownName || (rule ? rt.title : ctx.label ? truncate(ctx.label, 40) : T('thisBox'));
+    if (headline.startsWith(title + ':')) headline = headline.slice(title.length + 1).trim(); // the chip adds the title
+
+    // The small label under a field: just what to do. The page already shows the question.
+    let chip = '';
+    if (empty) {
+      chip = ctx.type === 'checkbox' ? T(ctx.options > 1 ? 'chipTickMany' : 'gCheckbox')
+        : ctx.type === 'radio' ? T('gRadio') : ctx.type === 'select' ? T('gSelect') : ctx.type === 'file' ? T('gFile')
+        : T('chipFill');
+      // name the box in the user's own words: "Enter your first name."
+      const name = String(ctx.label || '').replace(/[\s*:]+$/, '').replace(/^your\s+/i, '');
+      if (name && name.length <= 30 && !name.includes('?') && !['checkbox', 'radio', 'file'].includes(ctx.type)) {
+        const low = name.replace(/\b[A-Z](?=[a-z])/g, (c) => c.toLowerCase()); // keeps PAN, OTP, IFSC
+        chip = T(ctx.type === 'select' ? 'chipChoose' : 'chipEnter', { name: low });
+      }
+    }
 
     return {
-      title: rule ? rt.title : ctx.label ? truncate(ctx.label, 40) : T('thisBox'),
+      title,
       headline,
+      chip,
       lines: [line('main', main), ...dedupe(actions).map((a) => line('action', a))],
       summary,
       points: dedupe(details),
@@ -303,7 +357,13 @@
     };
   }
 
-  const api = { explain, findRule, normalise, liveHint };
+  /** Advice for an open question ("Which conferences will you attend?"), or ''. */
+  function topicTip(question, lang) {
+    const topic = TOPICS.find(([re]) => re.test(question));
+    return topic ? I18N.t(lang === 'hi' ? 'hi' : 'en', topic[1]) : '';
+  }
+
+  const api = { explain, findRule, ruleText, topicTip, normalise, liveHint };
   root.FormGuard = root.FormGuard || {};
   root.FormGuard.RuleEngine = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

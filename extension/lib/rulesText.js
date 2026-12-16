@@ -107,6 +107,34 @@
       simple: 'Write your age in whole years, inside the allowed range.',
       hi: { title: 'उम्र', simple: 'अपनी उम्र पूरे सालों में लिखिए, फ़ॉर्म की सीमा के अंदर।', tips: [] },
     },
+    'city': {
+      simple: 'Type your city\'s name. If a list of places appears, click your city in the list.',
+      hi: { title: 'शहर', simple: 'अपने शहर का नाम लिखिए। अगर नीचे सूची आए, तो उसमें से अपना शहर चुनिए।', tips: [] },
+    },
+    'state': {
+      simple: 'Type or choose the name of your state.',
+      hi: { title: 'राज्य', simple: 'अपने राज्य का नाम लिखिए या चुनिए।', tips: [] },
+    },
+    'country': {
+      simple: 'Type or choose the name of your country.',
+      hi: { title: 'देश', simple: 'अपने देश का नाम लिखिए या चुनिए।', tips: [] },
+    },
+    'address': {
+      simple: 'Write your house number, street and area.',
+      hi: { title: 'पता', simple: 'अपना मकान नंबर, गली और इलाका लिखिए।', tips: [] },
+    },
+    'company': {
+      simple: 'Write the name of the company you work or worked for. If you never had a job, write what the form asks for, such as "Fresher".',
+      hi: { title: 'कंपनी', simple: 'जिस कंपनी में आप काम करते हैं या करते थे, उसका नाम लिखिए।', tips: [] },
+    },
+    'college': {
+      simple: 'Write the full name of your college or school.',
+      hi: { title: 'कॉलेज / स्कूल', simple: 'अपने कॉलेज या स्कूल का पूरा नाम लिखिए।', tips: [] },
+    },
+    'profile-link': {
+      simple: 'Paste the full web address of your page, starting with https://',
+      hi: { title: 'वेब लिंक', simple: 'अपने पेज का पूरा वेब पता चिपकाइए, जो https:// से शुरू हो।', tips: [] },
+    },
   };
 
   root.FormGuard = root.FormGuard || {};

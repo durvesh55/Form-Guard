@@ -15,11 +15,12 @@ Use this for a recording or a live demo. Everything runs from `test/test-form.ht
 
 | # | Do this | Say / point out | Expected result |
 |---|---|---|---|
-| 1 | Click **Submit A** | "Every field is wrong on purpose." | 12 yellow notes. Each says what to do: "Mobile number: 5 more numbers needed". |
+| 1 | Click **Submit A** | "Every field is wrong on purpose." | 12 red "!" symbols. Point at Mobile Number: "5 more numbers needed". |
 | 2 | Hover the **PIN code** note | "Big sentence first, one action line, an example. The long explanation is behind *More help*." | Card with "PIN code has exactly 6 numbers" and "You typed 4. Add 2 more numbers." |
 | 3 | Point at **Aadhaar**: value is `1234 5678` | "It counts numbers, not spaces. 8 numbers, so 4 more." | "Aadhaar number: 4 more numbers needed" |
 | 4 | Popup → **हिन्दी** | "One click. Every note is now Hindi, the popup too." | All notes switch to Hindi, e.g. "पिन कोड: 2 अंक और चाहिए" |
 | 5 | Click **🔊 सुनिए / Read aloud** on a note | "For people who find reading hard. Uses the device's own voice, so nothing is sent." | The sentence is spoken (needs an offline voice on the computer). |
+| 5b | With हिन्दी still on, section **I**: click **जमा करें** | "The form itself can be in Hindi. FormGuard reads the Hindi labels." | Notes for mobile, Aadhaar and PIN code, each saying how many numbers are missing. |
 | 6 | Click into **Mobile Number**, clear it, type slowly | "Help *before* the mistake: a live counter." | "Mobile number: 3 of 10 numbers" → green "✓ 10 numbers" |
 | 7 | Section **E**: click **Login** | "Many sites show one red banner for the whole form, like IRCTC." | A "Sign-in problem" note under Username explaining it, warning about attempts. |
 | 8 | Section **G** (iframe) and **F** (web component) | "Forms hidden in iframes and shadow DOM are handled too." | Notes appear inside both; the toolbar badge adds up the count. |
@@ -31,7 +32,7 @@ Use this for a recording or a live demo. Everything runs from `test/test-form.ht
 ## Optional extras (if time allows)
 - **Text size → Extra large** and **High contrast** in More settings (accessibility).
 - Open `chrome://extensions` → FormGuard → Details to show the short permission list.
-- Run `cd e2e && npm test` to show 14 automated real-browser checks passing.
+- Run `cd e2e && npm test` to show 16 automated real-browser checks passing.
 - Show a real site: open IRCTC login, press LOGIN with empty fields.
 
 ## If something does not appear

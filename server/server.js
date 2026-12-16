@@ -21,6 +21,8 @@ const express = require('express');
 const { buildSafePayload } = require('../extension/lib/sanitizer.js');
 const { regexToEnglish } = require('../extension/lib/regexToEnglish.js');
 
+const { chat, originAllowed } = require('./chat.js');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 const ALLOWED_KEYS = ['label', 'type', 'pattern', 'errorText', 'valueLength'];
@@ -36,6 +38,14 @@ app.use((req, res, next) => {
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
+
+// Optional AI chatbot. Registered before the 2 KB limit below because a conversation is longer.
+app.post('/chat', (req, res, next) => (originAllowed(req.headers.origin) ? next() : res.status(403).json({ ok: false, reason: 'origin' })),
+  express.json({ limit: '96kb' }), async (req, res) => {
+    const { status = 200, ...out } = await chat(req.body);
+    res.status(status).json(out);
+  });
+
 app.use(express.json({ limit: '2kb' }));
 
 app.get('/health', (_req, res) => res.json({ ok: true }));

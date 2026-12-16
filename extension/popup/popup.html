@@ -5,7 +5,7 @@
   <title>FormGuard</title>
   <link rel="stylesheet" href="popup.css">
 </head>
-<body>
+<body class="popup">
   <header>
     <img src="../icons/icon32.png" alt="" width="28" height="28">
     <h1>FormGuard</h1>
@@ -13,6 +13,7 @@
       <button type="button" data-lang="en" aria-pressed="true">English</button>
       <button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button>
     </div>
+    <button id="gear" type="button" aria-expanded="false" aria-controls="adv"></button>
   </header>
 
   <!-- 1. One plain sentence about THIS page -->
@@ -30,8 +31,13 @@
     <p class="note" data-i18n="turnOnNote"></p>
   </section>
 
-  <p id="privacyLine" class="privacy"></p>
-  <button id="recheck" type="button" class="link" data-i18n="recheck"></button>
+  <!-- Errors list + chatbot (React, built from ui/popup.jsx) -->
+  <div id="tabs"></div>
+
+  <div class="foot">
+    <p id="privacyLine" class="privacy"></p>
+    <button id="recheck" type="button" class="link" data-i18n="recheck"></button>
+  </div>
 
   <!-- 3. Everything else, out of the way -->
   <details id="adv">
@@ -49,8 +55,9 @@
     <label class="switch-line"><input type="checkbox" id="contrast"> <span data-i18n="contrast"></span></label>
     <label class="switch-line"><input type="checkbox" id="autoClear"> <span><span data-i18n="autoClear"></span> <em data-i18n="autoClearNote"></em></span></label>
     <label class="switch-line"><input type="checkbox" id="aiEnabled"> <span><span data-i18n="ai"></span> <em data-i18n="aiNote"></em></span></label>
+    <label class="switch-line"><input type="checkbox" id="aiChat"> <span><span data-i18n="aiChat"></span> <em data-i18n="aiChatNote"></em></span></label>
     <div id="aiBox" class="ai-box" hidden>
-      <p data-i18n="aiBox"></p>
+      <p id="aiExplainNote" data-i18n="aiBox"></p>
       <label><span data-i18n="server"></span> <input type="url" id="serverUrl" spellcheck="false"></label>
     </div>
 
@@ -68,7 +75,14 @@
     </div>
   </details>
 
+  <script src="../lib/rules.js"></script>
+  <script src="../lib/rulesText.js"></script>
+  <script src="../lib/i18n.js"></script>
+  <script src="../lib/regexToEnglish.js"></script>
+  <script src="../lib/ruleEngine.js"></script>
+  <script src="../lib/chat.js"></script>
   <script src="popupText.js"></script>
+  <script src="tabs.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

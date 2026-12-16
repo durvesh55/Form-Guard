@@ -7,7 +7,7 @@ A privacy-preserving Chrome (Manifest V3) extension that detects form errors on 
 ## Quick start
 
 ```
-npm test          # 23 unit tests (node --test, no dependencies)
+npm test          # 26 unit tests (node --test, no dependencies)
 npm run test-page # serves test/test-form.html on localhost
 npm run icons     # regenerate extension/icons
 npm run server    # optional fallback explainer on http://localhost:3000
@@ -71,8 +71,8 @@ No `tabs`, no `webRequest`, no `history`, no remote code. Nothing is granted at 
 
 | Command | What it checks |
 |---|---|
-| `npm test` | 23 fast unit tests: rules, wording in English and Hindi, live counter, size parsing, audit-log pruning |
-| `npm run e2e` | 14 **real-browser** tests: Chromium loads the extension and drives `test/test-form.html` sections A–H (tooltips, Hindi, iframe, Shadow DOM, live counter, file fixes, popup, privacy report, zero network requests). First run downloads Chromium (`cd e2e && npm run setup`) |
+| `npm test` | 26 fast unit tests: rules, wording in English and Hindi, live counter, size parsing, audit-log pruning |
+| `npm run e2e` | 16 **real-browser** tests: Chromium loads the extension and drives `test/test-form.html` sections A–I (tooltips, Hindi, iframe, Shadow DOM, live counter, file fixes, popup, privacy report, zero network requests). First run downloads Chromium (`cd e2e && npm run setup`) |
 | `npm run e2e:sweep` | Visits real Indian portals listed in `e2e/sites.json` and writes a compatibility table to `docs/COMPATIBILITY.md` |
 
 `tools/make-test-build.js` makes the test copy of the extension (it starts by itself, because a robot cannot click the toolbar icon). The real `extension/` folder is never changed by it.
@@ -128,4 +128,18 @@ Keep the sanitiser in front of either path.
 
 - Edit files with an editor that keeps UTF-8 (on Windows PowerShell 5.1, `Get-Content`/`Set-Content` can corrupt non-ASCII characters).
 - Add rules by appending to `RULES` in `extension/lib/rules.js`, and add its `simple` + `hi` wording in `extension/lib/rulesText.js` (a unit test fails if a rule has no Hindi wording).
-- Add a language: copy the `en` block in `extension/lib/i18n.js`, translate it, add `hi`-style wording per rule in `rulesText.js`, and add an `<option>` in `popup/popup.html`. The file-upload helper's messages are still English only.
+- Add a language: copy the `en` block in `extension/lib/i18n.js`, translate it, add `hi`-style wording per rule in `rulesText.js`, and add an `<option>` in `popup/popup.html`.
+
+## AI chatbot (optional)
+
+Off by default. The popup's chatbot normally answers on the device (`extension/lib/chat.js`). With **More settings → AI chatbot** on, questions go: popup → `background.js → chatWithAI` → `server/chat.js` → Claude.
+
+```
+ant auth login         # or set ANTHROPIC_API_KEY (Claude Console account; usage is billed to it)
+npm run server
+```
+
+- The credential stays on the server. Never put it in `extension/`: anyone can read an extension's files.
+- Sent: the chat question, the last 6 chat messages, and the names, problems and advice of the wrong boxes. ID numbers, emails and phone numbers are removed first, in the extension and again on the server. Names and free text in a question are not removed.
+- `/chat` refuses requests that come from websites.
+- If the AI fails, the on-device answer is shown, with the reason.

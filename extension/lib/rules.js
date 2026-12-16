@@ -202,7 +202,96 @@
       explain: 'Age should be a whole number of years, inside the range allowed by the form.',
       example: '21', tips: [],
     },
+    {
+      id: 'city', title: 'City / Location',
+      keywords: ['city', 'location', 'town', 'current location'],
+      expect: { kind: 'chars' },
+      explain: 'Type your city\'s name. If a list of places appears, click your city in the list.',
+      example: 'Pune', tips: [],
+    },
+    {
+      id: 'state', title: 'State',
+      keywords: ['state', 'province'],
+      notKeywords: ['united states', 'state your'],
+      expect: { kind: 'chars' },
+      explain: 'Type or choose the name of your state.',
+      example: 'Maharashtra', tips: [],
+    },
+    {
+      id: 'country', title: 'Country',
+      keywords: ['country'],
+      notKeywords: ['country code'],
+      expect: { kind: 'chars' },
+      explain: 'Type or choose the name of your country.',
+      example: 'India', tips: [],
+    },
+    {
+      id: 'address', title: 'Address',
+      keywords: ['address', 'street address', 'address line'],
+      notKeywords: ['email', 'e mail', 'mail', 'web', 'ip', 'upi'],
+      expect: { kind: 'chars' },
+      explain: 'Write your house number, street and area.',
+      example: '12, MG Road, Shivaji Nagar', tips: [],
+    },
+    {
+      id: 'company', title: 'Company',
+      keywords: ['company', 'company name', 'employer', 'organisation', 'organization', 'current company'],
+      expect: { kind: 'chars' },
+      explain: 'Write the name of the company you work or worked for. If you never had a job, write what the form asks for, such as "Fresher".',
+      example: 'Infosys', tips: [],
+    },
+    {
+      id: 'college', title: 'College / School',
+      keywords: ['college', 'university', 'school', 'institute', 'institution'],
+      expect: { kind: 'chars' },
+      explain: 'Write the full name of your college or school.',
+      example: 'University of Mumbai', tips: [],
+    },
+    {
+      id: 'profile-link', title: 'Profile or website link',
+      keywords: ['linkedin', 'github', 'portfolio', 'website', 'linkedin profile'],
+      expect: { kind: 'chars' },
+      explain: 'Paste the full web address of your page, starting with https://',
+      example: 'https://www.linkedin.com/in/your-name', tips: [],
+    },
   ];
+
+  // Forms labelled in Hindi: words searched in the label, like "keywords" above.
+  const HINDI = {
+    mpin: ['एमपिन', 'यूपीआई पिन', 'एटीएम पिन'],
+    pincode: ['पिन कोड', 'पिनकोड'],
+    mobile: ['मोबाइल', 'मोबाइल नंबर', 'फ़ोन', 'फ़ोन नंबर'],
+    email: ['ईमेल', 'ई मेल'],
+    'confirm-password': ['पासवर्ड की पुष्टि', 'पुष्टि पासवर्ड', 'पासवर्ड दोबारा', 'दोबारा पासवर्ड'],
+    password: ['पासवर्ड'],
+    aadhaar: ['आधार', 'आधार संख्या', 'आधार नंबर'],
+    pan: ['पैन'],
+    ifsc: ['आईएफएससी'],
+    'bank-account': ['खाता संख्या', 'खाता नंबर'],
+    date: ['जन्म तिथि', 'जन्मतिथि', 'जन्म तारीख', 'तारीख', 'दिनांक'],
+    name: ['नाम'],
+    username: ['यूज़रनेम', 'यूज़र नाम', 'यूज़र आईडी', 'उपयोगकर्ता नाम'],
+    otp: ['ओटीपी'],
+    upi: ['यूपीआई', 'यूपीआई आईडी'],
+    passport: ['पासपोर्ट संख्या', 'पासपोर्ट नंबर'],
+    'voter-id': ['मतदाता पहचान', 'वोटर आईडी'],
+    'driving-licence': ['ड्राइविंग लाइसेंस'],
+    vehicle: ['वाहन संख्या', 'वाहन नंबर'],
+    captcha: ['कैप्चा'],
+    amount: ['राशि', 'वार्षिक आय'],
+    age: ['आयु', 'उम्र'],
+    'city': ['शहर'],
+    'state': ['राज्य'],
+    'country': ['देश'],
+    'address': ['पता'],
+    'company': ['कंपनी'],
+    'college': ['कॉलेज', 'विद्यालय', 'विश्वविद्यालय'],
+  };
+  const HINDI_NOT = { name: ['यूज़र', 'उपयोगकर्ता', 'बैंक', 'शाखा'], password: ['पुष्टि', 'दोबारा'], upi: ['पिन'] };
+  for (const r of RULES) {
+    r.keywords.push(...(HINDI[r.id] || []));
+    if (HINDI_NOT[r.id]) r.notKeywords = [...(r.notKeywords || []), ...HINDI_NOT[r.id]];
+  }
 
   root.FormGuard = root.FormGuard || {};
   root.FormGuard.RULES = RULES;

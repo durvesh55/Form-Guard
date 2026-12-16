@@ -26,15 +26,23 @@
   }
 
   function makeCanvas(w, h) {
-    if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     return c;
   }
 
-  function encode(canvas, type, quality) {
-    if (canvas.convertToBlob) return canvas.convertToBlob({ type, quality });
-    return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Encoding failed'))), type, quality));
+  /**
+   * Encode with toDataURL on purpose: it runs immediately. The asynchronous encoders (toBlob /
+   * convertToBlob) wait for Chrome to be idle, and in a content script each call can take over a second,
+   * which made one "Make it smaller" click take 10-20 seconds. The short pause lets "Working…" appear.
+   */
+  async function encode(canvas, type, quality) {
+    await new Promise((r) => setTimeout(r, 0));
+    const url = canvas.toDataURL(type, quality);
+    const bin = atob(url.slice(url.indexOf(',') + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: url.slice(5, url.indexOf(';')) });
   }
 
   function draw(bitmap, w, h, type) {
