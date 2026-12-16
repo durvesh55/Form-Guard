@@ -4,17 +4,17 @@
 
 # FormGuard
 
-**Form errors, explained in plain language — without your data ever leaving your device.**
+**Form errors, explained in plain language. What you type in a form is never read or sent.**
 
 [![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)](extension/manifest.json)
-[![Privacy](https://img.shields.io/badge/privacy-100%25%20on--device-2ea44f)](docs/PRIVACY.md)
+[![Privacy](https://img.shields.io/badge/privacy-on--device%20by%20default-2ea44f)](docs/PRIVACY.md)
 [![Languages](https://img.shields.io/badge/language-English%20%7C%20%E0%A4%B9%E0%A4%BF%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A5%80-orange)](#features)
 [![Tests](https://img.shields.io/badge/tests-unit%20%2B%20real--browser-blueviolet)](docs/DEVELOPMENT.md#automated-tests)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
 [Features](#features) · [Install](#install) · [Privacy](#privacy-by-design) · [Docs](#documentation)
 
-<img src="docs/screenshots/1-english-notes.png" alt="FormGuard explaining form errors on a page" width="720">
+<img src="docs/screenshots/1-english-notes.png" alt="A form with a red symbol on each wrong box, and the explanation for the PIN code box on its right" width="720">
 
 </div>
 
@@ -30,18 +30,24 @@ Built for ISRO problem statement **PS 26171**.
 
 | | |
 |---|---|
-| 🔍 **Finds the error** | Detects fields in an error state on any site — including iframes and Shadow DOM. |
+| 🔍 **Finds the error** | Puts a small red **!** on each wrong box, including forms in iframes and open Shadow DOM. |
+| 👆 **Stays out of the way** | Point at a box to see its explanation on the right. Nothing covers the form until you do. |
 | 🗣️ **Explains it simply** | One sentence, one "do this" line (*"You typed 4. Add 2 more numbers."*) and a fake example. |
-| 🇮🇳 **Knows Indian forms** | Aadhaar, PAN, IFSC, mobile, PIN code, GSTIN, UPI, IRCTC rules and more. |
+| 📋 **Lists every error** | Click the toolbar icon to see all problems on the page, each with its solution and a **Show this box** button. |
+| 💬 **Chatbot** | Ask "What is IFSC?" or "What do I write here?". It answers on your device. A real AI chatbot (Claude) is an optional setting, off by default. |
+| 🇮🇳 **Knows Indian forms** | Aadhaar, PAN, IFSC, mobile, PIN code, GSTIN, UPI, IRCTC rules and more. For boxes it does not know, it uses the site's own rules and error text. |
 | 🌐 **English & हिन्दी** | Switch language from the popup. |
 | 🔢 **Live counter** | "5 of 10 numbers" turns green when you get it right. |
-| 🖼️ **Fixes pictures** | Too big, wrong type or wrong pixel size? **Resize for me** fixes it on your device. |
+| 🖼️ **Fixes pictures** | Too big, wrong type or wrong pixel size? One button fixes it on your device. |
 | 🔊 **Read aloud** | Hear the explanation. |
 | 📊 **Privacy report** | See requests sent, bytes sent, and permissions — live. |
 
 <div align="center">
-<img src="docs/screenshots/2-hindi-notes.png" alt="Hindi explanations" width="350">
-<img src="docs/screenshots/5-file-fix-button.png" alt="Resize for me file fix" width="350">
+<img src="docs/screenshots/6-popup-errors.png" alt="Popup listing every error on the page" width="260">
+<img src="docs/screenshots/6b-popup-chatbot.png" alt="Popup chatbot answering a question about IFSC" width="260">
+<br><br>
+<img src="docs/screenshots/2-hindi-notes.png" alt="Explanation in Hindi" width="350">
+<img src="docs/screenshots/5-file-fix-button.png" alt="Button that makes a too-big file smaller" width="350">
 </div>
 
 ## Install
@@ -49,18 +55,19 @@ Built for ISRO problem statement **PS 26171**.
 1. Clone or download this repo.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and select the [`extension/`](extension) folder.
-4. Open any form, click the FormGuard icon and press **Check this page**.
+4. Open any form, click the FormGuard icon. It checks the page straight away.
 
 Want it to start by itself everywhere? Press **Turn on help for all websites** (optional permission, removable any time).
 
-To try it safely: `npm run test-page` serves a practice form with every kind of error.
+To try it safely: `npm run test-page` serves a practice form with every kind of error (`/test-form.html`) and a small demo portal (`/demo.html`).
 
 ## Privacy by design
 
 - **Never reads what you type** — only the *length* of a value.
 - **Files are never uploaded** — only size, type and extension are checked.
-- **Network code lives in one place** and refuses to run while AI fallback is OFF (default). Zero requests, verifiable in DevTools.
-- **Local audit log** of every action and every byte sent.
+- **Zero requests by default**, verifiable in DevTools. All network code is in one file, [`background.js`](extension/background.js).
+- **Two optional AI switches, both off by default.** *AI help* sends box names and error texts. *AI chatbot* sends your chat messages and the list of problems to an AI service. ID numbers, emails and phone numbers are removed first; names and other free text in a chat message are not. See the [privacy policy](docs/PRIVACY.md).
+- **Local activity log** of recent actions, including how many bytes were sent.
 - **Minimal permissions:** `activeTab`, `scripting`, `storage`. No `tabs`, `history` or `webRequest`.
 
 <div align="center">
