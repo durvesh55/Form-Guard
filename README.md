@@ -14,7 +14,7 @@
 
 [Features](#features) · [Install](#install) · [Privacy](#privacy-by-design) · [Docs](#documentation)
 
-<img src="docs/screenshots/1-english-notes.png" alt="A form with a red symbol on each wrong box, and the explanation for the PIN code box on its right" width="720">
+<img src="docs/screenshots/0-demo-portal.png" alt="A scholarship form that only says Invalid input, with a red symbol on each wrong box and FormGuard explaining the mobile number box on its right" width="720">
 
 </div>
 
@@ -59,7 +59,7 @@ Built for ISRO problem statement **PS 26171**.
 
 Want it to start by itself everywhere? Press **Turn on help for all websites** (optional permission, removable any time).
 
-To try it safely: `npm run test-page` serves a practice form with every kind of error (`/test-form.html`) and a small demo portal (`/demo.html`).
+To try it safely: `npm run test-page` serves a practice form with every kind of error (`/test-form.html`) and a demo scholarship portal for presentations (`/demo.html`).
 
 ## Privacy by design
 
@@ -89,7 +89,7 @@ npm run e2e:sweep   # compatibility sweep of real Indian portals
 | [Development guide](docs/DEVELOPMENT.md) | Architecture, file map, permissions, tests, evaluation plan |
 | [Privacy policy](docs/PRIVACY.md) | What is and isn't collected |
 | [Compatibility](docs/COMPATIBILITY.md) | Browsers, page types, real-portal sweep |
-| [Demo script](docs/DEMO.md) | 6-minute walkthrough |
+| [Demo script](docs/DEMO.md) | 5-minute panel demo and a technical walkthrough |
 | [Store listing](docs/STORE_LISTING.md) | Chrome Web Store draft |
 
 ## Contributing

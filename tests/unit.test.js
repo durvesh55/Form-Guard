@@ -361,6 +361,10 @@ test('chatbot answers from the page problems and the rules, and admits what it d
   assert.match(answer('How do I write my mobile number?').text, /10 numbers/);
   assert.match(answer('मोबाइल नंबर कैसे लिखें?', { lang: 'hi' }).text, /10 अंक/);
   assert.match(answer('who won the cricket match').text, /do not know/);
+  assert.match(answer('i want an project description').text, /what the project does/);
+  assert.match(answer('प्रोजेक्ट का विवरण कैसे लिखें?', { lang: 'hi' }).text, /प्रोजेक्ट क्या करता है/);
+  assert.match(answer('what to write in skills').text, /4 to 6 skills/);
+  assert.match(answer('how to write a complaint').text, /what happened/);
 });
 
 test('AI chat: personal data is removed, websites are refused, and failures are reported', async () => {

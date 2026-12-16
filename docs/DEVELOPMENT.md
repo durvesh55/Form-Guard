@@ -93,7 +93,7 @@ No `tabs`, no `webRequest`, no `history`, no remote code. Nothing is granted at 
 ## Documents
 
 - [`docs/PRIVACY.md`](PRIVACY.md) — privacy policy
-- [`docs/DEMO.md`](DEMO.md) — 6-minute demo script
+- [`docs/DEMO.md`](DEMO.md) — panel demo and technical walkthrough
 - [`docs/STORE_LISTING.md`](STORE_LISTING.md) — Chrome Web Store draft, permission justifications, screenshot list
 - [`docs/COMPATIBILITY.md`](COMPATIBILITY.md) — browsers, page types, real-portal sweep
 

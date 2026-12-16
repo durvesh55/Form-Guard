@@ -1,6 +1,6 @@
 /**
  * serve.js — tiny static server for the test page (no dependencies).
- * Run:  npm run test-page   then open http://localhost:8080/test-form.html
+ * Run:  npm run test-page   then open http://localhost:8080/demo.html
  *
  * Why not open the file directly?  Chrome does not let extensions touch
  * file:// pages unless you enable "Allow access to file URLs".

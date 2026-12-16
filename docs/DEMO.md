@@ -1,15 +1,37 @@
-# FormGuard demo script (about 6 minutes)
+# FormGuard demo script
 
-Use this for a recording or a live demo. Everything runs from `test/test-form.html`. For a cleaner-looking page, `/demo.html` on the same address is a small scholarship portal with buttons that fill in common mistakes.
+Use this for a recording or a live demo. There are two ways to present:
+
+- **For a panel:** use the demo scholarship portal, `/demo.html`. Follow [Panel demo](#panel-demo-5-minutes) below.
+- **For a technical audience:** use the developer test page, `/test-form.html`. Follow [Steps](#steps); it also covers iframes, Shadow DOM and the Network tab.
 
 ## Before you start (2 minutes)
-1. `npm run test-page`, then open the URL it prints (usually `http://localhost:8080/test-form.html`).
+1. `npm run test-page`, then open the demo site URL it prints (usually `http://localhost:8080/demo.html`).
 2. Load the extension: `chrome://extensions` → Developer mode → **Load unpacked** → the `extension` folder.
 3. Open the FormGuard popup and click **Turn on help for all websites**, accept Chrome's prompt.
 4. Open DevTools (F12) → **Network** tab → tick **Preserve log**. Leave it visible for the whole demo: this is the privacy proof.
 
 ## The story to tell
 > "Government forms give errors like 'Invalid input'. Many people can't tell what is wrong, especially in a second language. FormGuard explains the mistake in simple words, on the user's own device, without ever reading what they type."
+
+## Panel demo (5 minutes)
+
+Open `/demo.html`. The dark **Presenter tools** box (bottom left) fills in mistakes for you, so you never type in front of the panel. Press **Alt+P** to hide or show it.
+
+| # | Do this | Say | The panel sees |
+|---|---|---|---|
+| 1 | Press **1. Mistakes**, then the site's **Save and continue** | "The website only says *Invalid input*. Six times. What would you do?" | Six red boxes, each with FormGuard's symbol |
+| 2 | Point at **Mobile number** | "FormGuard says exactly what is wrong, and what to type." | A card beside the box: remove +91, add 1 more number |
+| 3 | Switch the site and the popup to **हिन्दी**, point at **आधार संख्या**, then switch back | "The same help in Hindi." | The card in Hindi |
+| 4 | Click the FormGuard icon: **Errors**, then **Chatbot** → "What is IFSC?" | "All problems in one list, and a chatbot that answers on this computer." | The list of 6 problems, then an answer |
+| 5 | Press **Correct it**, then **Save and continue** | "Once it is right, the symbols disappear." | Step 1 gets a tick, step 2 opens |
+| 6 | Press **2. Photo**, then **Fix the picture size for me** | "The site wants 200 × 230 pixels and under 50 KB. The photo never leaves this computer." | The size under the photo changes from 720 × 800 to 200 × 230 |
+| 7 | Press **3. Signature**, then **Make it smaller for me**, then **Upload documents** | "Same for the signature." | The signature drops under 20 KB, step 3 opens |
+| 8 | Press **4. Bad login**, point at **User ID** | "It also warns before the account gets locked." | A "Sign-in problem" card |
+| 9 | Press **Correct it**, then **Log in** | "From six errors to a finished application." | "Application received" |
+| 10 | Popup → settings icon → **More settings** → **Open privacy report** | "And FormGuard sent nothing." | 0 requests, 0 bytes |
+
+Press **Start again** to repeat. Practise once on the computer and projector you will use, at 100% zoom.
 
 ## Steps
 

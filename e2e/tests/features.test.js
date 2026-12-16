@@ -152,9 +152,17 @@ test('demo site: every step of the demo story works', { timeout: 120000 }, async
     await page.waitForFunction(() => !document.getElementById('photoErr').textContent, null, { timeout: 15000 });
 
     // step 3: one banner for the whole form
-    await page.locator('#fillLogin').click();
-    await page.waitForTimeout(1500);
-    assert.match(joined(await h.tipTexts(page)), /Sign-in problem/);
+    // the mouse is already on the box when the error appears: the card must open without moving it again.
+    // (The red banner pushes the boxes down, so User ID ends up where Password was.)
+    await page.locator('.steps [data-step="3"]').click();
+    await page.locator('#pass').hover();
+    await page.evaluate(() => document.getElementById('fillLogin').click());
+    await page.locator('formguard-root .tip:not(.closed)', { hasText: 'Sign-in problem' }).waitFor({ timeout: 5000 });
+
+    // the presenter's button fills in the right login, and the application goes through
+    await page.locator('#fixAll').click();
+    await page.locator('#loginBtn').click();
+    assert.ok(await page.locator('#step4').isVisible());
   });
 });
 

@@ -27,6 +27,18 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   try {
     await h.setSettings({ lang: 'en', liveHint: true });
 
+    // 0: the demo scholarship portal (the README's main picture)
+    const demo = await h.open('/demo.html');
+    await demo.setViewportSize({ width: 1280, height: 720 });
+    await demo.locator('#fillMistakes').click();
+    await demo.locator('#save').click();
+    await demo.waitForTimeout(1500);
+    await demo.evaluate(() => { document.activeElement.blur(); document.getElementById('presenter').hidden = true; });
+    await demo.locator('#mobile').hover();
+    await demo.waitForTimeout(500);
+    await shot(demo, '0-demo-portal.png');
+    await demo.close();
+
     // 1 + 3: every wrong box has a symbol; pointing at a box shows its explanation on the right
     let page = await h.open('/test-form.html');
     await page.setViewportSize({ width: 1280, height: 800 });
