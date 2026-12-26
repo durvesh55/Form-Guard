@@ -116,8 +116,10 @@
     <p>The real file box is hidden behind a styled button, and the site's red message sits under the button. Choose a ZIP over 1 MB that contains <code>node_modules</code>. Expect a "Make the ZIP smaller" button.</p>
     <div>
       <span style="font-weight:600;display:block">Build Name</span>
-      <input id="z-file" name="build" type="file" accept=".zip" style="display:none">
-      <div><label for="z-file" class="upload-btn">+ Change Submission</label></div>
+      <div style="display:flex;gap:16px;align-items:center">
+        <div><label for="z-file" class="upload-btn">+ Change Submission</label><input id="z-file" name="build" type="file" accept=".zip" style="display:none"></div>
+        <input id="z-title" type="text" placeholder="Build title" style="flex:1;border:0;border-bottom:1px dotted #999">
+      </div>
       <div id="z-err" style="color:#dc2626;font-size:13px"></div>
     </div>
   </section>

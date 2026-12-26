@@ -176,6 +176,32 @@
 
   const hiddenInput = (input) => !Dom.isVisible(input);
 
+  /**
+   * The site's message about THIS upload, when the normal search finds nothing: many sites put the upload
+   * button, a text box and a red line in one box, so the normal search stops (two fields = could be another
+   * field's error). A file message is easy to recognise — it talks about size or file type — so here we may
+   * look wider: up to 5 levels around the button the user sees, red or error-styled text only.
+   */
+  const FILE_WORDS_RE = /\b(size|exceed\w*|too\s+(large|big)|larger|bigger|kb|mb|gb|format|file\s+type|extension)\b|\d\s*(kb|mb|gb)\b|आकार|साइज़/i;
+  const ERRORISH_RE = /(^|[\s_-])(error|errors|invalid|danger|err)([\s_-]|$)|[a-z](Error|Invalid)\b/;
+  function fileMessageNear(input) {
+    const start = anchorFor(input) || input;
+    let c = start;
+    for (let depth = 0; c && c.parentElement && depth < 5; depth++) {
+      c = c.parentElement;
+      let seen = 0;
+      for (const n of c.querySelectorAll('div,span,p,small,li,em,strong,label,[role="alert"]')) {
+        if (++seen > 300) break;
+        if (n.childElementCount > 2 || n.contains(start) || n.contains(input) || n.querySelector(Dom.FIELD_SELECTOR)) continue;
+        const t = (n.textContent || '').replace(/\s+/g, ' ').trim();
+        if (t.length < 8 || t.length > 300 || !FILE_WORDS_RE.test(t) || !Dom.isVisible(n)) continue;
+        const cls = typeof n.className === 'string' ? n.className : '';
+        if (n.matches('[role="alert"]') || ERRORISH_RE.test(cls) || Dom.isReddish(getComputedStyle(n).color)) return t.slice(0, 200);
+      }
+    }
+    return '';
+  }
+
   // ZIP files: what is inside is read once per file (only the file list at the end of the ZIP).
   const zipCache = new WeakMap();   // File -> info | { error }
   const zipPending = new WeakSet();
@@ -205,6 +231,7 @@
     if (!file) { Tooltip.hide(input); return false; }
     // A hidden <input type=file> sits far from the site's message: look next to the button the user sees.
     if (!errorText && hiddenInput(input)) { const near = Dom.findErrorText(anchorFor(input)); if (near) errorText = near.text; }
+    if (!errorText) errorText = fileMessageNear(input);
     const lang = FG.lang === 'hi' ? 'hi' : 'en';
     const T = (k, p) => FG.I18n.t(lang, k, p);
     const ui = FG.I18n.ui(lang);
