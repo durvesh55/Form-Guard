@@ -277,7 +277,10 @@
 
     // ---- fix buttons ----------------------------------------------------------------------
     const actions = [];
+    // The user may pick another file while a fix is running: never put the old file back.
+    const stillSame = () => { if (input.files[0] !== file) throw new Error(T('faChanged')); };
     const finish = (msg, r, from) => {
+      stillSame();
       FG._lastResize = FG._lastResize || new WeakMap();
       FG._lastResize.set(input, { at: Date.now(), message: msg });
       audit({ kind: 'local', field: Dom.getLabelText(input) || 'file upload', detail: `Image fixed locally ${fmt(from)} → ${fmt(r.file.size)} in ${r.ms} ms (${r.width}×${r.height}px). 0 bytes sent.`, resizeMs: r.ms });
@@ -332,6 +335,7 @@
         onClick: async (progress) => {
           const r = await FG.ZipShrink.shrink(file, zipInfo, { photos },
             (n, total) => progress && progress(T('zipProgress', { n: n.toLocaleString(), total: total.toLocaleString() })));
+          stillSame();
           shrunk.add(r.file);
           const p = { from: fmt(r.from), to: fmt(r.to), removed: r.removed.slice(0, 4).join(', '), max: max ? fmt(max) : '', big };
           const msg = max && r.to > max ? T('zipStill', p) : T('zipDone', p);
@@ -349,7 +353,8 @@
     }
 
     const lines = [{ kind: 'main', text: problems[0] }];
-    zipLines.forEach((text) => lines.push({ kind: 'action', text }));
+    // private: these lines can hold names of files inside the ZIP — shown on screen, never sent to the AI chatbot
+    zipLines.forEach((text) => lines.push({ kind: 'action', text, private: true }));
     if (accept) lines.push({ kind: 'action', text: T('faAllowed', { types: describeAccept(accept), max: lim.max ? fmt(lim.max) : '', min: lim.min ? fmt(lim.min) : '' }) });
     Tooltip.show(input, {
       title: T('faNotOk'),

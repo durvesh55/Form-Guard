@@ -121,6 +121,7 @@
       faTooBigSite: (p) => `Your file is ${p.size}. The website says it is too large, but does not say the limit.`,
       // ZIP files
       zipChecking: 'Checking what is inside the ZIP…',
+      faChanged: 'You chose a different file meanwhile, so FormGuard did not change it.',
       zipJunk: (p) => `Inside the ZIP: ${p.list}. These folders are not needed to run or check a project, and can be made again (for example with "npm install").`,
       zipBtn: (p) => (p.what ? `Make the ZIP smaller (leave out ${p.what}, about ${p.save} less)` : 'Try to make the ZIP smaller'),
       zipPhotoBtn: 'Also make the photos inside smaller',
@@ -257,6 +258,7 @@
       faTooBigSite: (p) => `आपकी फ़ाइल ${p.size} की है। वेबसाइट कहती है कि यह बहुत बड़ी है, पर सीमा नहीं बताती।`,
       // ZIP फ़ाइलें
       zipChecking: 'ZIP के अंदर क्या है, यह देखा जा रहा है…',
+      faChanged: 'आपने बीच में दूसरी फ़ाइल चुन ली, इसलिए FormGuard ने उसे नहीं बदला।',
       zipJunk: (p) => `ZIP के अंदर: ${p.list}। ये फ़ोल्डर प्रोजेक्ट चलाने या जाँचने के लिए ज़रूरी नहीं हैं, और फिर से बनाए जा सकते हैं (जैसे "npm install" से)।`,
       zipBtn: (p) => (p.what ? `ZIP छोटी कर दीजिए (${p.what} हटाकर, लगभग ${p.save} कम)` : 'ZIP छोटी करने की कोशिश कीजिए'),
       zipPhotoBtn: 'अंदर की तस्वीरें भी छोटी कर दीजिए',

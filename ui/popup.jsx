@@ -71,7 +71,7 @@ function Chat({ errors, info, T, log, setLog, busy, setBusy, onShow }) {
     setBusy(true);
     const payload = { question: text, lang,
       history: log.map((m) => ({ role: m.me ? 'user' : 'assistant', text: m.text })),
-      errors: errors.map((e) => ({ box: e.title, problem: e.headline, advice: e.lines.map((l) => l.text).join(' ') })) };
+      errors: errors.map((e) => ({ box: e.title, problem: e.headline, advice: e.lines.filter((l) => !l.private).map((l) => l.text).join(' ') })) };
     const res = await chrome.runtime.sendMessage({ type: 'AI_CHAT', payload, host: info.host }).catch(() => null);
     setBusy(false);
     // the AI failed: say so, and still help with the on-device answer
