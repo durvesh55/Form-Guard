@@ -511,3 +511,15 @@ test('file sizes: "cannot exceed more than 100 MB" is a maximum', () => {
   assert.deepEqual(P('must not be less than 20 KB'), { min: 20 * 1024 });
   assert.deepEqual(P('must be more than 10 KB'), { min: 10 * 1024 });
 });
+
+test('chatbot: private card lines (names of files inside a ZIP) stay out of the copy that may go to the AI', () => {
+  const { answer } = require('../extension/lib/chat.js');
+  const errors = [{ id: 1, title: 'Build Name', headline: '281.7 MB, limit 100 MB', example: '',
+    lines: [{ kind: 'main', text: 'Your file is 281.7 MB, but the limit is 100 MB.' },
+      { kind: 'action', text: 'Biggest files inside: secret-dataset.csv (80 MB).', private: true }] }];
+  const pub = errors.map((e) => ({ ...e, lines: e.lines.filter((l) => !l.private) }));   // as ui/popup.jsx does
+  for (const q of ['What is wrong?', '1', 'How do I fill "Build Name"?']) {
+    if (q !== 'What is wrong?') assert.match(answer(q, { errors }).text, /secret-dataset/, 'on screen: ' + q);
+    assert.doesNotMatch(answer(q, { errors: pub }).text, /secret-dataset/, 'shared copy: ' + q);
+  }
+});

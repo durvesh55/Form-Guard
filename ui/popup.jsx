@@ -65,18 +65,22 @@ function Chat({ errors, info, T, log, setLog, busy, setBusy, onShow }) {
   const ask = async (text) => {
     if (!text.trim() || busy) return;
     const own = Bot.answer(text, { errors, lang, ai: aiChat });
+    // Lines marked private (for example names of files inside a ZIP) are shown here but never sent to the AI.
+    // Each on-device answer therefore keeps a "share" copy built without them; only that copy goes into history.
+    const pub = errors.map((e) => ({ ...e, lines: e.lines.filter((l) => !l.private) }));
+    const share = Bot.answer(text, { errors: pub, lang, ai: aiChat }).text;
     setQ('');
-    if (!aiChat) { setLog((old) => [...old, { me: true, text }, own]); return; }
+    if (!aiChat) { setLog((old) => [...old, { me: true, text }, { ...own, share }]); return; }
     setLog((old) => [...old, { me: true, text }]);
     setBusy(true);
     const payload = { question: text, lang,
-      history: log.map((m) => ({ role: m.me ? 'user' : 'assistant', text: m.text })),
-      errors: errors.map((e) => ({ box: e.title, problem: e.headline, advice: e.lines.filter((l) => !l.private).map((l) => l.text).join(' ') })) };
+      history: log.map((m) => ({ role: m.me ? 'user' : 'assistant', text: m.share !== undefined ? m.share : m.text })),
+      errors: pub.map((e) => ({ box: e.title, problem: e.headline, advice: e.lines.map((l) => l.text).join(' ') })) };
     const res = await chrome.runtime.sendMessage({ type: 'AI_CHAT', payload, host: info.host }).catch(() => null);
     setBusy(false);
     // the AI failed: say so, and still help with the on-device answer
     setLog((old) => [...old, res && res.ok ? { text: res.answer, suggest: own.suggest, ai: true }
-      : { ...own, text: `${T.fail[res && res.reason] || T.fail.error} ${T.instead}\n${own.text}` }]);
+      : { ...own, text: `${T.fail[res && res.reason] || T.fail.error} ${T.instead}\n${own.text}`, share: `${T.fail[res && res.reason] || T.fail.error} ${T.instead}\n${share}` }]);
   };
   const shown = log.length ? log : [Bot.hello({ errors, lang })];
   const last = shown[shown.length - 1];
