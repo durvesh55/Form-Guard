@@ -110,6 +110,18 @@
     <button type="button" id="genSign" class="secondary">Generate 300 KB image → Signature</button>
   </section>
 
+  <!-- ===================== Z. Project ZIP upload (hidden input, styled button) ===================== -->
+  <section class="card">
+    <h2>Z. Project ZIP upload (limit 1 MB)</h2>
+    <p>The real file box is hidden behind a styled button, and the site's red message sits under the button. Choose a ZIP over 1 MB that contains <code>node_modules</code>. Expect a "Make the ZIP smaller" button.</p>
+    <div>
+      <span style="font-weight:600;display:block">Build Name</span>
+      <input id="z-file" name="build" type="file" accept=".zip" style="display:none">
+      <div><label for="z-file" class="upload-btn">+ Change Submission</label></div>
+      <div id="z-err" style="color:#dc2626;font-size:13px"></div>
+    </div>
+  </section>
+
   <!-- ===================== E. Form-level banner (IRCTC-style login) ===================== -->
   <section class="card">
     <h2>E. Form-level error banner (login style)</h2>
@@ -279,6 +291,10 @@ document.getElementById('genSign').addEventListener('click', async () =>
 document.getElementById('genDim').addEventListener('click', async () =>
   putFile(document.getElementById('h-photo'), await makeImage(900, 500, 'image/jpeg', 0.9, 'applicant.jpg')));
 siteFileCheck(document.getElementById('h-photo'), 'h-photo-err', 50, ['jpg', 'jpeg']);
+document.getElementById('z-file').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  document.getElementById('z-err').textContent = f && f.size > 1048576 ? 'File size cannot exceed more than 1 MB' : '';
+});
 
 /* ---------- F: a web component with an OPEN shadow root ---------- */
 class ShadowForm extends HTMLElement {

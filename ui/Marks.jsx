@@ -30,7 +30,7 @@ function Action({ a, ui }) {
   const [state, setState] = useState({ busy: false, text: '', err: false });
   const run = async () => {
     setState({ busy: true, text: ui.working || 'Working…', err: false });
-    try { setState({ busy: true, text: (await a.onClick()) || 'Done.', err: false }); }
+    try { setState({ busy: true, text: (await a.onClick((t) => setState({ busy: true, text: t, err: false }))) || 'Done.', err: false }); }
     catch (e) { setState({ busy: false, text: e.message || String(e), err: true }); }
   };
   return (
