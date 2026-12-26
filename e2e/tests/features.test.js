@@ -203,6 +203,44 @@ test('D. signature upload: card keeps its button, fix works, an "attached" chip 
   });
 });
 
+test('Z. project ZIP over the limit: node_modules is left out on the device and the ZIP fits', { timeout: 90000 }, async () => {
+  const zlib = require('node:zlib');
+  const crypto = require('node:crypto');
+  const files = [['FraudShield/src/app.js', Buffer.from('console.log("FraudShield");\n'.repeat(200))],
+    ['FraudShield/node_modules/big/lib.bin', crypto.randomBytes(1600 * 1024)]];
+  const parts = [], central = [];
+  let offset = 0;
+  for (const [n, raw] of files) {
+    const name = Buffer.from(n), h = Buffer.alloc(30), c = Buffer.alloc(46);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt32LE(zlib.crc32(raw), 14);
+    h.writeUInt32LE(raw.length, 18); h.writeUInt32LE(raw.length, 22); h.writeUInt16LE(name.length, 26);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt32LE(zlib.crc32(raw), 16);
+    c.writeUInt32LE(raw.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(name.length, 28); c.writeUInt32LE(offset, 42);
+    parts.push(h, name, raw); central.push(c, name);
+    offset += 30 + name.length + raw.length;
+  }
+  const cd = Buffer.concat(central), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(2, 8); end.writeUInt16LE(2, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
+  const buffer = Buffer.concat([...parts, cd, end]);
+
+  await onPage('/test-form.html', async (page) => {
+    await page.locator('#z-file').setInputFiles({ name: 'FraudShield.zip', mimeType: 'application/zip', buffer });
+    const fix = page.locator('formguard-root .tip button.btn', { hasText: 'Make the ZIP smaller' });
+    await fix.waitFor({ timeout: 10000 });
+    assert.match(await fix.innerText(), /leave out node_modules/);
+    assert.match(joined(await h.tipTexts(page)), /limit is 1\.0 MB/);
+    await fix.click();
+    await page.locator('formguard-root').getByText('Done! The ZIP is now').first().waitFor({ timeout: 20000 });
+    const r = await page.evaluate(() => {
+      const f = document.getElementById('z-file').files[0];
+      return { name: f.name, size: f.size, err: document.getElementById('z-err').textContent };
+    });
+    assert.equal(r.name, 'FraudShield.zip');
+    assert.ok(r.size < 1048576, 'size ' + r.size);
+    assert.equal(r.err, '', 'the site accepts the smaller ZIP');
+  });
+});
+
 test('H. pixel-size rule: wrong picture is detected and fixed to exactly 200 x 230 under 50 KB', { timeout: 90000 }, async () => {
   await onPage('/test-form.html', async (page) => {
     await page.getByRole('button', { name: /Generate 900 × 500 photo/ }).click();

@@ -398,3 +398,128 @@ test('chatbot: a long question pasted from the form is kept whole and answered',
   assert.ok(q.length > 300);
   assert.ok(buildChatPayload({ question: q }).payload.question.endsWith('sent you.'));
 });
+
+// ---------------- ZIP files: made smaller on the device ----------------------------------------
+const zlib = require('node:zlib');
+
+/** A small ZIP built by hand: [{ name, data, deflate }] (+ optional data in front and a comment). */
+function makeZip(files, { prefix = Buffer.alloc(0), comment = '' } = {}) {
+  const parts = [prefix], central = [];
+  let offset = prefix.length;
+  for (const f of files) {
+    const name = Buffer.from(f.name), raw = Buffer.from(f.data || '');
+    const body = f.deflate ? zlib.deflateRawSync(raw) : raw;
+    const h = Buffer.alloc(30);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x0800, 6); h.writeUInt16LE(f.deflate ? 8 : 0, 8);
+    h.writeUInt32LE(zlib.crc32(raw), 14); h.writeUInt32LE(body.length, 18); h.writeUInt32LE(raw.length, 22); h.writeUInt16LE(name.length, 26);
+    parts.push(h, name, body);
+    const c = Buffer.alloc(46);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(0x031e, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x0800, 8); c.writeUInt16LE(f.deflate ? 8 : 0, 10);
+    c.writeUInt32LE(zlib.crc32(raw), 16); c.writeUInt32LE(body.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(name.length, 28);
+    c.writeUInt32LE(0o644 << 16, 38); c.writeUInt32LE(offset - prefix.length, 42);
+    central.push(c, name);
+    offset += 30 + name.length + body.length;
+  }
+  const cd = Buffer.concat(central), e = Buffer.alloc(22);
+  e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(files.length, 8); e.writeUInt16LE(files.length, 10);
+  e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(offset - prefix.length, 16); e.writeUInt16LE(Buffer.byteLength(comment), 20);
+  return new File([...parts, cd, e, Buffer.from(comment)], 'project.zip', { type: 'application/zip' });
+}
+
+/** Read every file back out of a ZIP and check its CRC: { name: text }. */
+async function unzip(file) {
+  const { analyse } = require('../extension/content/zipShrink.js');
+  const buf = Buffer.from(await file.arrayBuffer());
+  const out = {};
+  for (const e of (await analyse(file)).entries) {
+    const start = e.offset + 30 + buf.readUInt16LE(e.offset + 26) + buf.readUInt16LE(e.offset + 28);
+    const body = buf.subarray(start, start + e.csize);
+    const raw = e.method === 8 ? zlib.inflateRawSync(body) : body;
+    assert.equal(zlib.crc32(raw), e.crc, 'CRC of ' + e.name);
+    assert.equal(raw.length, e.usize);
+    out[e.name] = raw.toString();
+  }
+  return out;
+}
+
+test('zip: finds folders a project does not need', async () => {
+  const { analyse, junkOf } = require('../extension/content/zipShrink.js');
+  assert.equal(junkOf('app/node_modules/react/index.js'), 'node_modules');
+  assert.equal(junkOf('app/.git/HEAD'), '.git');
+  assert.equal(junkOf('__MACOSX/app/._a.js'), '__MACOSX');
+  assert.equal(junkOf('app/src/.DS_Store'), '.DS_Store');
+  assert.equal(junkOf('app/src/x.pyc'), '.pyc files');
+  assert.equal(junkOf('app/src/node_modules.md'), null);
+  assert.equal(junkOf('app/src/index.js'), null);
+  const info = await analyse(makeZip([
+    { name: 'app/index.js', data: 'console.log(1);\n'.repeat(500) },
+    { name: 'app/node_modules/big/lib.js', data: 'x'.repeat(9000) },
+    { name: 'app/.git/HEAD', data: 'ref: refs/heads/main' },
+  ]));
+  assert.equal(info.encrypted, false);
+  assert.deepEqual(info.junk.map((g) => g.name), ['node_modules', '.git']);
+  assert.equal(info.junkBytes, 9000 + 20);
+  assert.equal(info.storedBytes, 16 * 500);
+});
+
+test('zip: the smaller ZIP opens, keeps every needed file, and leaves out the rest', async () => {
+  const { analyse, shrink } = require('../extension/content/zipShrink.js');
+  const code = 'function add(a, b) { return a + b; }\n'.repeat(400);
+  const readme = 'FraudShield project\n'.repeat(50);
+  const zip = makeZip([
+    { name: 'app/', data: '' },
+    { name: 'app/index.js', data: code },                       // stored: will be compressed
+    { name: 'app/README.md', data: readme, deflate: true },     // already compressed: copied as it is
+    { name: 'app/node_modules/big/lib.js', data: 'y'.repeat(50000) },
+    { name: '__MACOSX/app/._index.js', data: 'junk' },
+  ], { prefix: Buffer.from('MZ-data-in-front'), comment: 'made by a zip tool' });
+  const info = await analyse(zip);
+  let ticks = 0;
+  const r = await shrink(zip, info, {}, () => ticks++);
+  assert.ok(r.to < r.from / 5, `${r.from} -> ${r.to}`);
+  assert.deepEqual(r.removed, ['node_modules', '__MACOSX']);
+  assert.equal(r.file.name, 'project.zip');
+  assert.ok(ticks >= 1);
+  const files = await unzip(r.file);
+  assert.deepEqual(Object.keys(files), ['app/', 'app/index.js', 'app/README.md']);
+  assert.equal(files['app/index.js'], code);
+  assert.equal(files['app/README.md'], readme);
+  const again = await analyse(r.file);
+  assert.equal(again.entries[1].method, 8);                      // index.js is compressed now
+  assert.equal(again.entries[1].extAttr, 0o644 << 16);            // file permissions are kept
+  assert.equal(again.junk.length, 0);
+});
+
+test('zip: password-protected and damaged ZIPs are not changed', async () => {
+  const { analyse, shrink } = require('../extension/content/zipShrink.js');
+  const zip = makeZip([{ name: 'a.txt', data: 'secret' }]);
+  const buf = Buffer.from(await zip.arrayBuffer());
+  const cdAt = buf.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  buf.writeUInt16LE(0x0801, cdAt + 8);                            // "encrypted" flag
+  const locked = new File([buf], 'a.zip');
+  const info = await analyse(locked);
+  assert.equal(info.encrypted, true);
+  await assert.rejects(shrink(locked, info), /locked/);
+  await assert.rejects(analyse(new File([Buffer.from('not a zip at all, just text')], 'b.zip')), /bad/);
+});
+
+test('file sizes: "cannot exceed more than 100 MB" is a maximum', () => {
+  const { parseSizeText: P } = require('../extension/content/fileAssist.js');
+  assert.deepEqual(P('File size cannot exceed more than 100 MB'), { max: 100 * 1048576 });
+  assert.deepEqual(P('File size cannot be more than 2 MB'), { max: 2 * 1048576 });
+  assert.deepEqual(P("can't be larger than 5MB"), { max: 5 * 1048576 });
+  assert.deepEqual(P('must not be less than 20 KB'), { min: 20 * 1024 });
+  assert.deepEqual(P('must be more than 10 KB'), { min: 10 * 1024 });
+});
+
+test('chatbot: private card lines (names of files inside a ZIP) stay out of the copy that may go to the AI', () => {
+  const { answer } = require('../extension/lib/chat.js');
+  const errors = [{ id: 1, title: 'Build Name', headline: '281.7 MB, limit 100 MB', example: '',
+    lines: [{ kind: 'main', text: 'Your file is 281.7 MB, but the limit is 100 MB.' },
+      { kind: 'action', text: 'Biggest files inside: secret-dataset.csv (80 MB).', private: true }] }];
+  const pub = errors.map((e) => ({ ...e, lines: e.lines.filter((l) => !l.private) }));   // as ui/popup.jsx does
+  for (const q of ['What is wrong?', '1', 'How do I fill "Build Name"?']) {
+    if (q !== 'What is wrong?') assert.match(answer(q, { errors }).text, /secret-dataset/, 'on screen: ' + q);
+    assert.doesNotMatch(answer(q, { errors: pub }).text, /secret-dataset/, 'shared copy: ' + q);
+  }
+});

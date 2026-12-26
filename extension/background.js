@@ -14,7 +14,7 @@ importScripts('lib/sanitizer.js', 'lib/auditLog.js');
 const DEFAULTS = { enabled: true, tooltips: true, aiEnabled: false, aiChat: false, lang: 'en', autoClear: true, liveHint: true, textSize: 'normal', contrast: false, serverUrl: 'http://localhost:3000/explain' };
 const CONTENT_FILES = [
   'lib/sanitizer.js', 'lib/rules.js', 'lib/rulesText.js', 'lib/i18n.js', 'lib/regexToEnglish.js', 'lib/ruleEngine.js',
-  'content/dom.js', 'content/tooltip.js', 'content/imageResize.js', 'content/fileAssist.js', 'content/detector.js',
+  'content/dom.js', 'content/tooltip.js', 'content/imageResize.js', 'content/zipShrink.js', 'content/fileAssist.js', 'content/detector.js',
 ];
 const MAX_LOG = 300;
 

@@ -35,10 +35,11 @@
   }
 
   // Words BEFORE a size that say which limit it is. The "not ... than" forms come first, so that
-  // "not more than" is read as a maximum and "not less than" as a minimum.
+  // "not more than", "cannot be more than" and "cannot exceed more than" are read as a maximum
+  // and "not less than" as a minimum.
   const LIMIT_RE = new RegExp([
-    '\\b(?:(?<notMin>not\\s+(?:be\\s+)?(?:less|smaller|lower)\\s+than)',
-    '(?<notMax>not\\s+(?:be\\s+)?(?:more|greater|larger|bigger)\\s+than)',
+    '\\b(?:(?<notMin>(?:not|cannot|can\'t|can\\s+not)\\s+(?:be\\s+)?(?:less|smaller|lower)\\s+than)',
+    '(?<notMax>(?:not|cannot|can\'t|can\\s+not|exceed(?:s|ing)?)\\s+(?:be\\s+)?(?:more|greater|larger|bigger)\\s+than)',
     '(?<min>min(?:imum)?|at\\s*least|(?:more|greater|larger|bigger)\\s+than|above)',
     '(?<max>max(?:imum)?|at\\s*most|up\\s*to|(?:less|smaller|lower)\\s+than|below|under|within|exceed(?:s|ing)?|limit))\\b',
   ].join('|'), 'gi');
@@ -174,6 +175,19 @@
   const resizable = (file) => /^image\/(jpeg|png|webp|bmp)$/.test(file.type);
 
   const hiddenInput = (input) => !Dom.isVisible(input);
+
+  // ZIP files: what is inside is read once per file (only the file list at the end of the ZIP).
+  const zipCache = new WeakMap();   // File -> info | { error }
+  const zipPending = new WeakSet();
+  const shrunk = new WeakSet();     // ZIPs FormGuard itself made smaller
+  function zipInfoOf(file, rerun) {
+    if (zipCache.has(file)) return zipCache.get(file);
+    if (!zipPending.has(file)) {
+      zipPending.add(file);
+      FG.ZipShrink.analyse(file).then((z) => zipCache.set(file, z), () => zipCache.set(file, { error: 'bad' })).then(rerun);
+    }
+    return undefined;               // not known yet; evaluate() runs again when it is
+  }
   const shortName = (n) => (n.length > 28 ? n.slice(0, 14) + '…' + n.slice(-11) : n);
 
   /**
@@ -189,6 +203,8 @@
   function evaluate(input, errorText, audit) {
     const file = input.files && input.files[0];
     if (!file) { Tooltip.hide(input); return false; }
+    // A hidden <input type=file> sits far from the site's message: look next to the button the user sees.
+    if (!errorText && hiddenInput(input)) { const near = Dom.findErrorText(anchorFor(input)); if (near) errorText = near.text; }
     const lang = FG.lang === 'hi' ? 'hi' : 'en';
     const T = (k, p) => FG.I18n.t(lang, k, p);
     const ui = FG.I18n.ui(lang);
@@ -200,7 +216,10 @@
 
     if (!typeOk) problems.push(T('faTypeBad', { allowed: describeAccept(accept), ext: (extOf(file.name) || file.type).toUpperCase() }));
     let max = lim.max;
-    if (!max && lim.errorMentionsSize && errorText) max = DEFAULT_GUESS; // site said "too big" without a number
+    // The site said "too big" without a number: guess for pictures, just say so for other files.
+    const siteSaysBig = !max && lim.errorMentionsSize && !!errorText && !shrunk.has(file) && !resizable(file);
+    if (!max && lim.errorMentionsSize && errorText && resizable(file)) max = DEFAULT_GUESS;
+    if (siteSaysBig) problems.push(T('faTooBigSite', { size: fmt(file.size) }));
     if (max && file.size > max) problems.push(T('faTooBig', { size: fmt(file.size), max: fmt(max), guess: !lim.max }));
     if (lim.min && file.size < lim.min) problems.push(T('faTooSmall', { size: fmt(file.size), min: fmt(lim.min) }));
 
@@ -220,11 +239,16 @@
       }
     }
 
+    const isZip = !!FG.ZipShrink && FG.ZipShrink.isZip(file);
+    const zipWanted = isZip && ((max && file.size > max) || siteSaysBig);
+    const zipInfo = zipWanted ? zipInfoOf(file, () => { if (input.files[0] === file) evaluate(input, errorText, audit); }) : null;
+
     const presetsWanted = !problems.length && errorText && !lim.max && !lim.min && !dimLimit && resizable(file);
     if (!problems.length && errorText) problems.push(T('faLooksFine', { size: fmt(file.size) }));
 
     audit({ kind: 'read', field: Dom.getLabelText(input) || 'file upload',
-      items: ['file size', 'file type', 'accept attribute', errorText ? 'error text' : null, dimLimit ? 'picture width × height (decoded in memory only)' : null].filter(Boolean),
+      items: ['file size', 'file type', 'accept attribute', errorText ? 'error text' : null, dimLimit ? 'picture width × height (decoded in memory only)' : null,
+        zipWanted ? 'list of files inside the ZIP (read on this device only)' : null].filter(Boolean),
       blocked: ['file contents stored or sent', 'file name'] });
 
     // "✓ Attached" chip — only for hidden inputs (a visible input already shows the name itself).
@@ -253,7 +277,10 @@
 
     // ---- fix buttons ----------------------------------------------------------------------
     const actions = [];
+    // The user may pick another file while a fix is running: never put the old file back.
+    const stillSame = () => { if (input.files[0] !== file) throw new Error(T('faChanged')); };
     const finish = (msg, r, from) => {
+      stillSame();
       FG._lastResize = FG._lastResize || new WeakMap();
       FG._lastResize.set(input, { at: Date.now(), message: msg });
       audit({ kind: 'local', field: Dom.getLabelText(input) || 'file upload', detail: `Image fixed locally ${fmt(from)} → ${fmt(r.file.size)} in ${r.ms} ms (${r.width}×${r.height}px). 0 bytes sent.`, resizeMs: r.ms });
@@ -295,7 +322,39 @@
       }));
     }
 
+    // ---- ZIP: leave out folders a project does not need, compress what was stored uncompressed ----
+    const zipLines = [];
+    if (zipInfo === undefined) zipLines.push(T('zipChecking'));
+    else if (zipInfo && (zipInfo.error || zipInfo.encrypted)) zipLines.push(T(zipInfo.encrypted ? 'zipLocked' : 'zipBad'));
+    else if (zipInfo) {
+      const big = zipInfo.biggest.map((b) => `${shortName(b.name)} (${fmt(b.bytes)})`).join(', ') || '—';
+      const shown = zipInfo.junk.slice(0, 3).map((g) => g.name);
+      const canSave = zipInfo.junkBytes > 0 || zipInfo.storedBytes > 64 * 1024;
+      const zipAction = (label, photos) => ({
+        label,
+        onClick: async (progress) => {
+          const r = await FG.ZipShrink.shrink(file, zipInfo, { photos },
+            (n, total) => progress && progress(T('zipProgress', { n: n.toLocaleString(), total: total.toLocaleString() })));
+          stillSame();
+          shrunk.add(r.file);
+          const p = { from: fmt(r.from), to: fmt(r.to), removed: r.removed.slice(0, 4).join(', '), max: max ? fmt(max) : '', big };
+          const msg = max && r.to > max ? T('zipStill', p) : T('zipDone', p);
+          FG._lastResize = FG._lastResize || new WeakMap();
+          FG._lastResize.set(input, { at: Date.now(), message: msg });
+          audit({ kind: 'local', field: Dom.getLabelText(input) || 'file upload', detail: `ZIP made smaller on this device ${fmt(r.from)} → ${fmt(r.to)} in ${r.ms} ms. 0 bytes sent.` });
+          ImageResize.replaceInputFile(input, r.file); // triggers 'change' -> evaluate() runs again
+          return msg;
+        },
+      });
+      if (zipInfo.junk.length) zipLines.push(T('zipJunk', { list: zipInfo.junk.slice(0, 4).map((g) => `${g.name} (${fmt(g.bytes)})`).join(', ') }));
+      if (canSave) actions.push(zipAction(T('zipBtn', { what: shown.join(', '), save: fmt(zipInfo.junkBytes) }), false));
+      if (zipInfo.photoBytes > 2 * 1048576) actions.push(zipAction(canSave ? T('zipPhotoBtn') : T('zipBtn', {}), true));
+      if (!canSave && zipInfo.photoBytes <= 2 * 1048576) zipLines.push(T('zipNothing', { big }));
+    }
+
     const lines = [{ kind: 'main', text: problems[0] }];
+    // private: these lines can hold names of files inside the ZIP — shown on screen, never sent to the AI chatbot
+    zipLines.forEach((text) => lines.push({ kind: 'action', text, private: true }));
     if (accept) lines.push({ kind: 'action', text: T('faAllowed', { types: describeAccept(accept), max: lim.max ? fmt(lim.max) : '', min: lim.min ? fmt(lim.min) : '' }) });
     Tooltip.show(input, {
       title: T('faNotOk'),
@@ -306,7 +365,7 @@
       summary: T('faSelected', { label: sizeLabel }),
       points: [...problems.slice(1), ...(presetsWanted ? [T('faPresetNote')] : [])],
       source: 'file-check', ui, lang,
-    }, { kind: 'file', signature: [file.size, file.type, errorText, max, dimFix && dimFix.w, presetsWanted, lang].join('|'), actions, keepOpen: actions.length > 0, anchor: anchorFor(input) });
+    }, { kind: 'file', signature: [file.size, file.type, errorText, max, dimFix && dimFix.w, presetsWanted, zipInfo === undefined ? 'zip?' : zipInfo ? 'zip' : '', lang].join('|'), actions, keepOpen: actions.length > 0, anchor: anchorFor(input) });
     return true;
   }
 
